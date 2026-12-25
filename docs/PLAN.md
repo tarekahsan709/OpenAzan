@@ -205,9 +205,8 @@ Check this again before starting, because both platforms change often.
 
 ## Decisions needed
 
-Two are settled: one default calculation method with exceptions by country, and an English-only skill. The rest are yours to make before launch.
+Three are settled: one default calculation method with exceptions by country, an English-only skill, and the MIT licence for now. The rest are yours to make before launch.
 
 - [ ] **Accounts:** who owns the Amazon developer and AWS accounts? Suggested: a project account, not a personal one.
-- [ ] **Licence:** is MIT right? It is in the repository, to match the code being reused. Confirm it before inviting contributors, because it’s hard to change later.
 - [ ] **Name:** is OpenAzan free as a domain? A quick web search found no app with that exact name, but it hasn’t been checked properly.
 - [ ] **Voice name:** what do people say to open the skill? It can’t be “open azan”, because Amazon [bans launch words](https://developer.amazon.com/en-US/docs/alexa/custom-skills/choose-the-invocation-name-for-a-custom-skill.html) such as “open” in a skill’s spoken name. The code uses “azan caller”. It can’t change after launch.
