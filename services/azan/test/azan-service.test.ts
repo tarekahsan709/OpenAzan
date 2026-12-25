@@ -175,3 +175,14 @@ it('answers nobody but our own gateway', async () => {
   expect((await ask({})).status).toBe(401);
   expect((await ask({ authorization: 'Bearer a-guess' })).status).toBe(401);
 });
+
+it('gets through to Alexa although the azan service is just restarting', async () => {
+  const send = vi
+    .fn<typeof fetch>()
+    .mockRejectedValueOnce(new TypeError('fetch failed'))
+    .mockResolvedValueOnce(new Response('Bad Gateway', { status: 502 }))
+    .mockResolvedValue(Response.json({ is: 'back' }));
+  const ask = loadGateway({}, send);
+
+  await expect(ask({})).resolves.toEqual({ is: 'back' });
+});

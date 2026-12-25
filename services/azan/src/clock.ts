@@ -1,6 +1,9 @@
 import type { Service } from '@openazan/composition';
+import type { Logger } from '@openazan/core';
 
 const MINUTE_MS = 60_000;
+
+type Job = () => Promise<void>;
 
 export interface Clock {
   readonly stop: () => void;
@@ -10,20 +13,13 @@ export interface Clock {
 export function startClock(service: Service): Clock {
   const { logger } = service.ports;
   const plan = oneAtATime(() => runPlanner(service));
-  const send = () => runSender(service);
+  // Each run looks a little further than a minute ahead, so nothing falls between two runs.
+  const send = () => service.runDueAzans.run();
 
-  const tick = () => {
-    for (const job of [plan, send]) {
-      job().catch((error: unknown) => {
-        logger.error('A job failed', error);
-      });
-    }
-  };
-  tick();
-  const timer = setInterval(tick, MINUTE_MS);
+  const timers = [repeat(plan, 10 * MINUTE_MS, logger), repeat(send, MINUTE_MS, logger)];
   return {
     stop: () => {
-      clearInterval(timer);
+      timers.forEach(clearInterval);
     },
   };
 }
@@ -34,13 +30,8 @@ async function runPlanner({ planAzans, tidyUp }: Service): Promise<void> {
   await tidyUp.run();
 }
 
-/** Trips and clears the sensors. Each run overlaps the next a little, so nothing is missed. */
-function runSender({ runDueAzans }: Service): Promise<void> {
-  return runDueAzans.run();
-}
-
 /** Skips a run while the one before is still busy, as when a new timing affects everyone. */
-function oneAtATime(job: () => Promise<void>): () => Promise<void> {
+function oneAtATime(job: Job): Job {
   let isBusy = false;
   return async () => {
     if (isBusy) return;
@@ -49,4 +40,15 @@ function oneAtATime(job: () => Promise<void>): () => Promise<void> {
       isBusy = false;
     });
   };
+}
+
+/** Runs a job now and from then on, whether or not it succeeds. */
+function repeat(job: Job, everyMs: number, logger: Logger): NodeJS.Timeout {
+  const run = () => {
+    job().catch((error: unknown) => {
+      logger.error('A job failed', error);
+    });
+  };
+  run();
+  return setInterval(run, everyMs);
 }
