@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { inspect } from 'node:util';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type {
   AlexaLinkRepository,
@@ -19,6 +20,7 @@ import {
   TIMING,
 } from '@openazan/core/testing';
 import {
+  DatabaseError,
   PostgresAccountTokens,
   PostgresAlexaLinkRepository,
   PostgresListenerRepository,
@@ -27,6 +29,7 @@ import {
   PostgresRecordingRepository,
   PostgresServiceMonitor,
   PostgresSpeakerRepository,
+  withoutQueryValues,
 } from '../../src/postgres/index.ts';
 import { alexaLinks, accountTokens as tokenTable } from '../../src/postgres/schema.ts';
 import { SecretBox } from '../../src/system/secret-box.ts';
@@ -120,9 +123,7 @@ describe.each(implementations)('listeners and their devices %s', (_, create) => 
     const { listeners, links } = stores;
     const listener = await listeners.create(newcomer());
     const isListed = async (until: Date, version: number) =>
-      (await listeners.listNeedingPlan(until, version, 1000)).some(
-        ({ id }) => id === listener.id,
-      );
+      (await listeners.listNeedingPlan(until, version, 1000)).includes(listener.id);
 
     expect(await isListed(DUE, 1)).toBe(false);
     await listeners.update(listener.id, { city: LONDON });
@@ -134,6 +135,32 @@ describe.each(implementations)('listeners and their devices %s', (_, create) => 
     expect(await isListed(at(50), 1)).toBe(false);
     expect(await isListed(at(150), 1)).toBe(true);
     expect(await isListed(at(50), 2)).toBe(true);
+
+    await listeners.update(listener.id, { emailAlerts: false });
+    expect(await isListed(at(50), 1)).toBe(false);
+    await listeners.update(listener.id, { prayers: ['fajr'] });
+    expect(await isListed(at(50), 1)).toBe(true);
+  });
+
+  it('puts a listener whose plan was just tried behind everyone else', async () => {
+    const { listeners, links } = stores;
+    const [first, second] = [
+      await listeners.create(newcomer()),
+      await listeners.create(newcomer()),
+    ];
+    for (const { id } of [first, second]) {
+      await listeners.update(id, { city: LONDON });
+      await links.save(linkFor(id));
+    }
+    const order = async () =>
+      (await listeners.listNeedingPlan(DUE, 1, 1000)).filter((id) =>
+        [first.id, second.id].includes(id),
+      );
+
+    expect(await listeners.beginPlan(first.id, at(0))).toMatchObject({ city: LONDON });
+    expect(await order()).toEqual([second.id, first.id]);
+    await listeners.beginPlan(second.id, at(60));
+    expect(await order()).toEqual([first.id, second.id]);
   });
 
   it('saves, replaces and removes an Alexa link', async () => {
@@ -145,7 +172,8 @@ describe.each(implementations)('listeners and their devices %s', (_, create) => 
     await links.save({ ...link, region: 'NA' });
     expect(await links.find(id)).toEqual({ ...link, region: 'NA' });
 
-    await links.remove(id);
+    expect(await links.remove(id)).toBe(true);
+    expect(await links.remove(id)).toBe(false);
     expect(await links.find(id)).toBeUndefined();
   });
 
@@ -211,6 +239,30 @@ describe('Postgres only', () => {
     expect(rows).not.toContain(link.credentials.refreshToken);
   });
 
+  it('takes a link it can no longer open for one that is gone', async () => {
+    const id = await newListenerId();
+    await inPostgres().links.save(linkFor(id));
+    const withNewSecret = new PostgresAlexaLinkRepository(
+      postgres.database,
+      new SecretBox('the secret after a change'),
+    );
+
+    expect(await withNewSecret.find(id)).toBeUndefined();
+  });
+
+  it("keeps people's data out of the errors it throws", async () => {
+    const listeners = withoutQueryValues(
+      new PostgresListenerRepository(postgres.database),
+    );
+
+    const failure: unknown = await listeners
+      .find('someone@example.com' as ListenerId)
+      .catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(DatabaseError);
+    expect(inspect(failure, { depth: null })).not.toContain('someone@example.com');
+  });
+
   it('puts the latest timing policy in force', async () => {
     const policies = new PostgresPolicyRepository(postgres.database);
     const policy = { standard: TIMING, countries: {} };
@@ -244,6 +296,7 @@ describe('Postgres only', () => {
     const { database } = postgres;
     const plays = new PostgresPlayRepository(database);
     const monitor = new PostgresServiceMonitor(database);
+    await inPostgres().speakers.remember(id, 'kitchen', DUE);
     for (const [day, outcome] of [
       [1, 'played'],
       [2, 'missed'],
@@ -257,8 +310,13 @@ describe('Postgres only', () => {
       }
       await plays.close(play.id, outcome);
     }
-    await monitor.beat(at(0));
-    await monitor.beat(at(60));
+    const stillSettingUp = await newListenerId();
+    await plays.add({
+      ...aPlay({}, 'asr'),
+      id: { listenerId: stillSettingUp, slot: '2027-02-01/asr' },
+      dueAt: at(1),
+      outcome: 'missed',
+    });
 
     const summary = await monitor.summary(at(0), at(10));
 
@@ -266,7 +324,55 @@ describe('Postgres only', () => {
       { prayer: 'asr', planned: 2, played: 1, missed: 1, slowestStartMs: 4500 },
     ]);
     expect(summary.listeners).toBeGreaterThan(0);
-    expect(await monitor.lastBeat()).toEqual(at(60));
+  });
+
+  it('knows when each job last ran', async () => {
+    const monitor = new PostgresServiceMonitor(postgres.database);
+    await monitor.beat('sender', at(0));
+    await monitor.beat('sender', at(60));
+
+    expect(await monitor.lastBeats()).toEqual({ sender: at(60) });
+  });
+
+  it('counts the listeners who have run out of planned azans', async () => {
+    const { listeners, links } = inPostgres();
+    const monitor = new PostgresServiceMonitor(postgres.database);
+    const countWithoutPlan = async () =>
+      (await monitor.summary(at(0), at(10))).withoutPlan;
+    const before = await countWithoutPlan();
+    const id = await newListenerId();
+    await listeners.update(id, { city: LONDON });
+    await links.save(linkFor(id));
+
+    expect(await countWithoutPlan()).toBe(before + 1);
+    await listeners.markPlanned(id, at(3600), 1);
+    expect(await countWithoutPlan()).toBe(before);
+  });
+
+  it("withdraws a listener's older tokens, or all of them", async () => {
+    const tokens = new PostgresAccountTokens(postgres.database, { now: () => DUE });
+    const [id, neighbour] = [await newListenerId(), await newListenerId()];
+    for (const [listenerId, name] of [
+      [id, 'old'],
+      [id, 'new'],
+      [neighbour, 'neighbour'],
+    ] as const) {
+      const token = { listenerId, accessToken: name, refreshToken: `${name}-refresh` };
+      await tokens.saveToken({ ...token, expiresAt: at(3600) });
+    }
+    const working = async () =>
+      (
+        await Promise.all(
+          ['old', 'new', 'neighbour'].map(async (name) =>
+            (await tokens.findListener(name)) ? [name] : [],
+          ),
+        )
+      ).flat();
+
+    await tokens.revokeOthers('new');
+    expect(await working()).toEqual(['new', 'neighbour']);
+    await tokens.revokeAll(id);
+    expect(await working()).toEqual(['neighbour']);
   });
 
   it('accepts a token until it expires, and a code only once', async () => {

@@ -7,7 +7,8 @@ const requestSchema = z.object({
   client_id: z.literal(ACCOUNT_LINKING_CLIENT_ID),
   // Sending a code anywhere else would hand someone's account to a stranger.
   redirect_uri: z.enum(alexaRedirectUrls(config.alexaVendorId)),
-  state: z.string().min(1),
+  // It travels in our cookie, which browsers drop if it grows past 4 KB.
+  state: z.string().min(1).max(1500),
   code_challenge: z.string().min(43).max(128).optional(),
   code_challenge_method: z.literal('S256').optional(),
 });

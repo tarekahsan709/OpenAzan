@@ -160,16 +160,32 @@ describe.each<[string, () => PlayRepository]>([
     expect(await plays.find(play.id)).toBeUndefined();
   });
 
-  it('removes what is ahead, or what is long past', async () => {
+  it('removes what is still open, or what is long past', async () => {
     const past = inSlot('2026-12-25/fajr', at(-100));
-    const ahead = inSlot('2026-12-25/isha', at(100));
     await plays.add(past);
-    await plays.add(ahead);
+    await plays.close(past.id, 'played');
+    await plays.add(inSlot('2026-12-25/asr', at(-10)));
+    await plays.add(inSlot('2026-12-25/isha', at(100)));
 
-    await plays.removeAhead(listenerId, DUE);
-    expect(await all()).toEqual([past]);
+    await plays.removeOpen(listenerId);
+    expect(await all()).toEqual([{ ...past, outcome: 'played' }]);
 
     await plays.removeDueBefore(at(-50));
     expect(await all()).toEqual([]);
+  });
+
+  it('replaces an azan that is over only by one that is much later', async () => {
+    const heard = inSlot('2026-12-25/asr', at(0));
+    await plays.add(heard);
+    await plays.markStarted(heard.id, 'kitchen', at(3));
+    await plays.close(heard.id, 'played');
+    const from = { now: at(60), fromDate: '2026-12-25' };
+
+    await plays.schedule(listenerId, [{ ...heard, dueAt: at(20 * 60) }], from);
+    expect(await all()).toMatchObject([{ dueAt: at(0), outcome: 'played' }]);
+
+    const afterMovingWest = { ...heard, dueAt: at(5 * 3600) };
+    await plays.schedule(listenerId, [afterMovingWest], from);
+    expect(await all()).toEqual([afterMovingWest]);
   });
 });

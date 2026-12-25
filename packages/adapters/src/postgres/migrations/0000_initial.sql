@@ -5,7 +5,6 @@ CREATE TABLE "azan"."account_codes" (
 	"listener_id" uuid NOT NULL,
 	"redirect_uri" text NOT NULL,
 	"code_challenge" text,
-	"code_challenge_method" text,
 	"expires_at" timestamp with time zone NOT NULL
 );
 --> statement-breakpoint
@@ -29,7 +28,7 @@ CREATE TABLE "azan"."alexa_links" (
 );
 --> statement-breakpoint
 CREATE TABLE "azan"."heartbeat" (
-	"id" integer PRIMARY KEY NOT NULL,
+	"job" text PRIMARY KEY NOT NULL,
 	"at" timestamp with time zone NOT NULL
 );
 --> statement-breakpoint
@@ -48,6 +47,7 @@ CREATE TABLE "azan"."listeners" (
 	"consented_at" timestamp with time zone NOT NULL,
 	"planned_until" timestamp with time zone,
 	"planned_policy" integer,
+	"plan_tried_at" timestamp with time zone,
 	CONSTRAINT "listeners_account_hash_unique" UNIQUE("account_hash")
 );
 --> statement-breakpoint
@@ -102,8 +102,10 @@ ALTER TABLE "azan"."alexa_links" ADD CONSTRAINT "alexa_links_listener_id_listene
 ALTER TABLE "azan"."play_speakers" ADD CONSTRAINT "play_speakers_listener_id_slot_plays_listener_id_slot_fk" FOREIGN KEY ("listener_id","slot") REFERENCES "azan"."plays"("listener_id","slot") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "azan"."plays" ADD CONSTRAINT "plays_listener_id_listeners_id_fk" FOREIGN KEY ("listener_id") REFERENCES "azan"."listeners"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "azan"."speakers" ADD CONSTRAINT "speakers_listener_id_listeners_id_fk" FOREIGN KEY ("listener_id") REFERENCES "azan"."listeners"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "account_grants_listener" ON "azan"."account_grants" USING btree ("listener_id");--> statement-breakpoint
 CREATE INDEX "account_tokens_grant" ON "azan"."account_tokens" USING btree ("refresh_hash");--> statement-breakpoint
 CREATE INDEX "listeners_planned_until" ON "azan"."listeners" USING btree ("planned_until");--> statement-breakpoint
 CREATE INDEX "listeners_email" ON "azan"."listeners" USING btree (lower("email"));--> statement-breakpoint
 CREATE INDEX "plays_open" ON "azan"."plays" USING btree ("due_at") WHERE "azan"."plays"."outcome" is null;--> statement-breakpoint
-CREATE INDEX "plays_by_listener" ON "azan"."plays" USING btree ("listener_id","due_at");
+CREATE INDEX "plays_by_listener" ON "azan"."plays" USING btree ("listener_id","due_at");--> statement-breakpoint
+CREATE INDEX "plays_due_at" ON "azan"."plays" USING btree ("due_at");

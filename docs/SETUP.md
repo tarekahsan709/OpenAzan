@@ -27,8 +27,9 @@ needs the database.
 
 ## 1. Prepare the services
 
-**Database.** Create a Postgres database and copy its connection address. The sender uses it
-every minute, day and night, so a provider that charges by running time never gets to rest.
+**Database.** Create a Postgres database and copy its connection address. If your provider
+offers a pooled address as well, take that one: each function on AWS opens connections of its
+own, and a busy Maghrib could use them all up. The sender uses the database every minute, day and night, so a provider that charges by running time never gets to rest.
 Neon's free plan, for example, includes 100 compute hours a month, and its smallest size needs
 about 180.
 
@@ -75,7 +76,8 @@ cp .env.example .env
 ```
 
 `.env.example` explains every setting. Remove the last line, `PRETEND_SERVICES_URL`, and make two
-new secrets with `openssl rand -base64 32`. Then check your work:
+new secrets with `openssl rand -base64 32`. The app refuses to start on a public address with
+the examples. Then check your work:
 
 ```sh
 pnpm config:check
@@ -181,7 +183,7 @@ before you submit, above all sections 1 and 8.
 | A test says no speaker started     | Run the routine by hand in the Alexa app                                         |
 | An upload fails                    | Check the bucket's CORS policy, and that its origin is your exact address        |
 | The dashboard says nothing is sent | Look at the Sender function's logs in CloudWatch                                 |
-| No invitation arrives              | Fix the SMTP settings, then use "Forgot password" on `/admin/login`              |
+| No invitation arrives              | Fix the SMTP settings and deploy, then use "Forgot password" on `/admin/login`   |
 
 ## Remove it
 

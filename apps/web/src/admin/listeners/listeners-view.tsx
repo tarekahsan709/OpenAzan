@@ -1,10 +1,11 @@
 import { DefaultTemplate } from '@payloadcms/next/templates';
 import { Gutter } from '@payloadcms/ui';
 import type { AdminViewServerProps } from 'payload';
-import type { ListenerOverview } from '@openazan/core';
+import { z } from 'zod';
+import type { ListenerId, ListenerOverview } from '@openazan/core';
 import { website } from '@/server/website.ts';
 import { isSignedIn } from '../access.ts';
-import { deleteListener } from './delete-listener.ts';
+import { deleteListener, findListener } from './actions.ts';
 
 /**
  * Helps one listener who has written in. There is deliberately no list to browse: an owner
@@ -17,7 +18,7 @@ export async function ListenersView({
 }: AdminViewServerProps) {
   const { req, permissions, locale, visibleEntities } = initPageResult;
   const isAllowed = await isSignedIn(req, 'owner');
-  const email = typeof searchParams?.email === 'string' ? searchParams.email.trim() : '';
+  const { data: listenerId } = z.uuid().safeParse(searchParams?.listener);
 
   return (
     <DefaultTemplate
@@ -34,15 +35,18 @@ export async function ListenersView({
         <h1>Listeners</h1>
         {isAllowed ? (
           <>
-            <form className="listeners__search">
+            <form className="listeners__search" action={findListener}>
               <label>
                 Email address of the listener
-                <input name="email" type="email" defaultValue={email} required />
+                <input name="email" type="email" autoComplete="off" required />
               </label>
               <button type="submit">Find</button>
             </form>
             {searchParams?.deleted && <p role="status">The listener has been deleted.</p>}
-            {email && <SearchResult email={email} />}
+            {searchParams?.unknown && (
+              <p role="status">No listener has signed up with this address.</p>
+            )}
+            {listenerId && <ListenerDetails id={listenerId as ListenerId} />}
           </>
         ) : (
           <p>Only owners can look up listeners.</p>
@@ -52,13 +56,13 @@ export async function ListenersView({
   );
 }
 
-async function SearchResult({ email }: { email: string }) {
-  const listener = await website.ports.listeners.findByEmail(email);
-  const overview = listener && (await website.getOverview.run(listener.id));
-  if (!overview) return <p role="status">No listener has signed up with this address.</p>;
+async function ListenerDetails({ id }: { id: ListenerId }) {
+  const overview = await website.getOverview.run(id);
+  if (!overview) return <p role="status">This listener has left.</p>;
 
   return (
     <article>
+      <h2>{overview.listener.email}</h2>
       <dl>
         <dt>Signed up</dt>
         <dd>{overview.listener.consentedAt.toLocaleDateString('en-GB')}</dd>

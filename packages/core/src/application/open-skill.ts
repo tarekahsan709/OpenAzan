@@ -1,23 +1,17 @@
-import { prayersAfter, type PrayerTime } from '@openazan/times';
+import type { PrayerTime } from '@openazan/times';
 import type { City, Listener } from '../domain/listener.ts';
 import { playToStart, type Play, type PlayId } from '../domain/play.ts';
 import { recordingKindFor, type PublishedRecording } from '../domain/recording.ts';
-import { ruleFor } from '../domain/timing-policy.ts';
+import { scheduleFor } from '../domain/schedule.ts';
 import type { Ports } from './ports.ts';
 
 /** No play is worth starting this long after it was due. */
 const RECENT_MS = 10 * 60_000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 type OpenSkillPorts = Pick<
   Ports,
-  | 'accountTokens'
-  | 'clock'
-  | 'files'
-  | 'listeners'
-  | 'plays'
-  | 'policies'
-  | 'recordings'
-  | 'speakers'
+  'accountTokens' | 'clock' | 'files' | 'listeners' | 'plays' | 'policies' | 'recordings'
 >;
 
 export interface PlayRecording {
@@ -43,7 +37,7 @@ export class OpenSkill {
   }
 
   async run(accessToken: string, deviceId: string): Promise<OpenSkillResult> {
-    const { clock, plays, speakers } = this.#ports;
+    const { clock, files, plays } = this.#ports;
     const listener = await this.#findListener(accessToken);
     if (!listener) return { kind: 'not-linked' };
 
@@ -57,14 +51,9 @@ export class OpenSkill {
     const recording = play && (await this.#recordingFor(play));
     if (!recording) return this.#nextPrayer(listener);
 
-    await speakers.remember(listener.id, deviceId, now);
     await plays.markOpened(play.id, deviceId, now);
-    return {
-      kind: 'play',
-      play,
-      title: recording.title,
-      url: await this.#ports.files.urlFor(recording.fileKey),
-    };
+    const url = await files.urlFor(recording.fileKey);
+    return { kind: 'play', play, title: recording.title, url };
   }
 
   async nextPrayer(accessToken: string): Promise<NextPrayerResult> {
@@ -85,15 +74,21 @@ export class OpenSkill {
     return id && listeners.find(id);
   }
 
-  async #nextPrayer({ city }: Listener): Promise<NextPrayerResult> {
-    const { clock, policies } = this.#ports;
-    const published = await policies.current();
-    if (!city || !published) return { kind: 'not-set-up' };
-
-    const rule = ruleFor(published.policy, city.country);
-    const [next] = prayersAfter(clock.now(), 1, city, rule);
-    if (!next) throw new Error('There is always a prayer before the end of tomorrow');
-    return { kind: 'next-prayer', next, city };
+  async #nextPrayer(listener: Listener): Promise<NextPrayerResult> {
+    const { clock, plays, policies } = this.#ports;
+    const now = clock.now();
+    const [published, nearby] = await Promise.all([
+      policies.current(),
+      plays.listBetween(
+        listener.id,
+        new Date(now.getTime() - DAY_MS),
+        new Date(now.getTime() + 2 * DAY_MS),
+      ),
+    ]);
+    const { city } = listener;
+    const schedule = published && scheduleFor(listener, published.policy, nearby, now);
+    if (!city || !schedule) return { kind: 'not-set-up' };
+    return { kind: 'next-prayer', next: schedule.next, city };
   }
 
   /** Falls back to the standard recording, so a missing Fajr one never means silence. */

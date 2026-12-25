@@ -11,12 +11,18 @@ export const findOverview = cache(async (): Promise<ListenerOverview | undefined
   return listenerId && website.getOverview.run(listenerId);
 });
 
-/** For pages and actions that need a listener. Sends anyone else to the start page. */
+/** For pages that need a listener. Sends anyone else to the start page. */
 export async function requireOverview(): Promise<ListenerOverview> {
-  const overview = await findOverview();
-  return overview ?? redirect({ href: '/', locale: await getLocale() });
+  return (await findOverview()) ?? goToStart();
 }
 
+/** The same for actions, which only need to know whose request it is. */
 export async function requireListenerId(): Promise<ListenerId> {
-  return (await requireOverview()).listener.id;
+  const { listenerId } = await readSession();
+  const listener = listenerId && (await website.ports.listeners.find(listenerId));
+  return listener ? listener.id : goToStart();
+}
+
+async function goToStart(): Promise<never> {
+  return redirect({ href: '/', locale: await getLocale() });
 }

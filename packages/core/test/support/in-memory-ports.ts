@@ -1,28 +1,30 @@
 import { randomUUID } from 'node:crypto';
-import type {
-  AccountTokens,
-  AlexaLink,
-  AlexaLinkRepository,
-  Listener,
-  ListenerId,
-  ListenerRepository,
-  ListenerChange,
-  NewListener,
-  Outcome,
-  Play,
-  PlayId,
-  PlayRepository,
-  PolicyRepository,
-  PublishedPolicy,
-  PublishedRecording,
-  RecordingKind,
-  RecordingRepository,
-  ReplaceFrom,
-  ServiceMonitor,
-  Speaker,
-  SpeakerId,
-  SpeakerRepository,
-  TimingPolicy,
+import {
+  ANOTHER_AZAN_AFTER_MS,
+  type AccountTokens,
+  type AlexaLink,
+  type AlexaLinkRepository,
+  type Listener,
+  type ListenerId,
+  type ListenerRepository,
+  type ListenerChange,
+  type NewListener,
+  type Outcome,
+  type Play,
+  type PlayId,
+  type PlayRepository,
+  type PolicyRepository,
+  type PublishedPolicy,
+  type PublishedRecording,
+  type RecordingKind,
+  type RecordingRepository,
+  type ReplaceFrom,
+  type ServiceJob,
+  type ServiceMonitor,
+  type Speaker,
+  type SpeakerId,
+  type SpeakerRepository,
+  type TimingPolicy,
 } from '../../src/index.ts';
 import { PRAYERS } from '@openazan/times';
 
@@ -38,15 +40,17 @@ export class InMemoryDatabase {
   readonly speakers = new Map<SpeakerId, Speaker>();
   readonly plays = new Map<string, Play>();
   readonly tokens = new Map<string, ListenerId>();
+  tokensTidiedTimes = 0;
   policy: PublishedPolicy | undefined;
   readonly recordings = new Map<RecordingKind, PublishedRecording>();
-  lastBeat: Date | undefined;
+  readonly lastBeats: Partial<Record<ServiceJob, Date>> = {};
 }
 
 interface StoredListener {
   readonly listener: Listener;
   readonly accountHash: string;
-  readonly plannedUntil?: Date;
+  readonly plannedUntil?: Date | undefined;
+  readonly triedAt?: Date;
   readonly policyVersion?: number;
 }
 
@@ -94,7 +98,8 @@ export class InMemoryListenerRepository implements ListenerRepository {
     const stored = this.#db.listeners.get(id);
     if (stored) {
       const listener = { ...stored.listener, ...change };
-      this.#db.listeners.set(id, { ...stored, listener });
+      const outdated = (change.city ?? change.prayers) && { plannedUntil: undefined };
+      this.#db.listeners.set(id, { ...stored, listener, ...outdated });
     }
     return Promise.resolve();
   }
@@ -122,10 +127,14 @@ export class InMemoryListenerRepository implements ListenerRepository {
           listener.city &&
           (!plannedUntil || plannedUntil < until || plannedWith !== policyVersion),
       )
-      .sort(
-        (a, b) => (a.plannedUntil?.getTime() ?? 0) - (b.plannedUntil?.getTime() ?? 0),
-      );
-    return Promise.resolve(due.slice(0, limit).map(({ listener }) => listener));
+      .sort((a, b) => (a.triedAt?.getTime() ?? 0) - (b.triedAt?.getTime() ?? 0));
+    return Promise.resolve(due.slice(0, limit).map(({ listener }) => listener.id));
+  }
+
+  beginPlan(id: ListenerId, triedAt: Date) {
+    const stored = this.#db.listeners.get(id);
+    if (stored) this.#db.listeners.set(id, { ...stored, triedAt });
+    return Promise.resolve(stored?.listener);
   }
 
   markPlanned(id: ListenerId, plannedUntil: Date, policyVersion: number) {
@@ -156,8 +165,7 @@ export class InMemoryAlexaLinkRepository implements AlexaLinkRepository {
   }
 
   remove(listenerId: ListenerId) {
-    this.#db.links.delete(listenerId);
-    return Promise.resolve();
+    return Promise.resolve(this.#db.links.delete(listenerId));
   }
 }
 
@@ -245,7 +253,14 @@ export class InMemoryPlayRepository implements PlayRepository {
         this.#db.plays.delete(keyOf(play.id));
       }
     }
-    for (const play of plays) void this.add(play);
+    for (const play of plays) {
+      const old = this.#get(play.id);
+      const isAnotherAzan =
+        old?.outcome &&
+        play.dueAt.getTime() - old.dueAt.getTime() >= ANOTHER_AZAN_AFTER_MS;
+      if (isAnotherAzan) this.#db.plays.delete(keyOf(play.id));
+      void this.add(play);
+    }
     return Promise.resolve();
   }
 
@@ -304,9 +319,9 @@ export class InMemoryPlayRepository implements PlayRepository {
     return Promise.resolve(true);
   }
 
-  removeAhead(listenerId: ListenerId, now: Date) {
+  removeOpen(listenerId: ListenerId) {
     return this.#removeWhere(
-      ({ id, dueAt }) => id.listenerId === listenerId && dueAt > now,
+      ({ id, outcome }) => id.listenerId === listenerId && !outcome,
     );
   }
 
@@ -379,21 +394,34 @@ export class InMemoryServiceMonitor implements ServiceMonitor {
     this.#db = db;
   }
 
-  beat(at: Date) {
-    this.#db.lastBeat = at;
+  beat(job: ServiceJob, at: Date) {
+    this.#db.lastBeats[job] = at;
     return Promise.resolve();
   }
 
-  lastBeat() {
-    return Promise.resolve(this.#db.lastBeat);
+  lastBeats() {
+    return Promise.resolve(this.#db.lastBeats);
   }
 
-  summary() {
+  /** Counts well enough for the tests of this package. The real one has tests of its own. */
+  summary(from: Date, to: Date) {
+    const azans = [...this.#db.plays.values()].filter(
+      ({ kind, dueAt }) => kind === 'azan' && dueAt >= from && dueAt <= to,
+    );
+    const count = (outcome: Outcome) =>
+      azans.filter((play) => play.outcome === outcome).length;
+    const prayers = PRAYERS.slice(0, 1).map((prayer) => ({
+      prayer,
+      planned: azans.length,
+      played: count('played'),
+      missed: count('missed'),
+    }));
     return Promise.resolve({
       listeners: this.#db.listeners.size,
       linkedListeners: this.#db.links.size,
       silentSpeakers: 0,
-      prayers: [],
+      withoutPlan: 0,
+      prayers,
     });
   }
 }
@@ -409,7 +437,25 @@ export class InMemoryAccountTokens implements AccountTokens {
     return Promise.resolve(this.#db.tokens.get(accessToken));
   }
 
+  revokeOthers(accessToken: string) {
+    const owner = this.#db.tokens.get(accessToken);
+    return this.#removeWhere((token, id) => id === owner && token !== accessToken);
+  }
+
+  revokeAll(listenerId: ListenerId) {
+    return this.#removeWhere((_, id) => id === listenerId);
+  }
+
+  /** These tokens never expire, so a test only has to see that we asked. */
   removeExpired() {
+    this.#db.tokensTidiedTimes += 1;
+    return Promise.resolve();
+  }
+
+  #removeWhere(matches: (token: string, listenerId: ListenerId) => boolean) {
+    for (const [token, id] of this.#db.tokens) {
+      if (matches(token, id)) this.#db.tokens.delete(token);
+    }
     return Promise.resolve();
   }
 }

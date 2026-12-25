@@ -12,6 +12,11 @@ const EXAMPLE = parseEnv(
   readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8'),
 );
 
+const OWN_SECRETS = {
+  APP_SECRET: 'q'.repeat(32),
+  ACCOUNT_LINKING_SECRET: 'w'.repeat(32),
+};
+
 describe('the settings', () => {
   it('work for development exactly as the example file gives them', () => {
     const config = readWebsiteConfig(EXAMPLE);
@@ -56,7 +61,7 @@ describe('the settings', () => {
   });
 
   it('never allow a pretend Amazon, or plain HTTP, on a public address', () => {
-    const live = { ...EXAMPLE, APP_URL: 'https://azan.example' };
+    const live = { ...EXAMPLE, ...OWN_SECRETS, APP_URL: 'https://azan.example' };
 
     expect(() => readWebsiteConfig(live)).toThrow('PRETEND_SERVICES_URL');
     expect(readWebsiteConfig({ ...live, PRETEND_SERVICES_URL: '' }).appUrl).toBe(
@@ -70,4 +75,19 @@ describe('the settings', () => {
       }),
     ).toThrow('https://');
   });
+
+  it.each(['APP_SECRET', 'ACCOUNT_LINKING_SECRET'] as const)(
+    'never allow the example %s on a public address',
+    (name) => {
+      const live = {
+        ...EXAMPLE,
+        ...OWN_SECRETS,
+        [name]: EXAMPLE[name],
+        APP_URL: 'https://azan.example',
+        PRETEND_SERVICES_URL: '',
+      };
+
+      expect(() => readWebsiteConfig(live)).toThrow(name);
+    },
+  );
 });

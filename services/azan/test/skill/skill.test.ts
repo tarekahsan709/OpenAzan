@@ -94,7 +94,7 @@ describe('the skill', () => {
     );
 
     expect(response.outputSpeech).toMatchObject({
-      ssml: '<speak>The next prayer in London is Asr, today at 13:42.</speak>',
+      ssml: '<speak>The next prayer is Asr, today at 13:42.</speak>',
     });
   });
 
@@ -105,7 +105,7 @@ describe('the skill', () => {
 
     expect(openSkill.nextPrayer).toHaveBeenCalledExactlyOnceWith('account-token');
     expect(response.outputSpeech).toMatchObject({
-      ssml: expect.stringContaining('The next prayer in London is Asr'),
+      ssml: expect.stringContaining('The next prayer is Asr'),
     });
   });
 

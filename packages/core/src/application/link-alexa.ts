@@ -30,6 +30,8 @@ export class LinkAlexa {
       region,
       credentials: await credentials.exchange(code),
     });
+    // An Alexa they connected before must not go on asking about this listener.
+    await accountTokens.revokeOthers(accessToken);
     await this.#planAzans.startAfresh(listenerId);
     logger.info('Alexa linked', { region });
   }

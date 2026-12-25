@@ -10,7 +10,7 @@ const REFUSALS: readonly TestRefusal[] = [
   'not-linked',
   'no-recording',
   'azan-is-near',
-  'just-played',
+  'still-busy',
 ];
 
 interface TestPanelProps {

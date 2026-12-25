@@ -1,6 +1,6 @@
 import { signInReturnUrl } from '@openazan/config';
 import { redirectTo } from '@/server/redirect-to.ts';
-import { readSession } from '@/server/session.ts';
+import { pendingAlexaRequest, readSession } from '@/server/session.ts';
 import { returnFromAmazon } from '@/server/trip-to-amazon.ts';
 import { config, website } from '@/server/website.ts';
 
@@ -27,7 +27,7 @@ export async function GET(request: Request): Promise<Response> {
 
     if (!listener) return redirectTo(`/${locale}/welcome`);
     return redirectTo(
-      session.alexaRequest ? `/${locale}/allow-alexa` : `/${locale}/home`,
+      pendingAlexaRequest(session) ? `/${locale}/allow-alexa` : `/${locale}/home`,
     );
   } catch (error) {
     website.ports.logger.error('Signing in failed', error);

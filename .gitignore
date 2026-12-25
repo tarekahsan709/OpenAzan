@@ -22,3 +22,6 @@ next-env.d.ts
 # Browser tests
 test-results/
 playwright-report/
+
+# Python packages end up here if you run pip by mistake.
+*.whl

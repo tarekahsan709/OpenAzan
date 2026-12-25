@@ -13,3 +13,4 @@ export {
 } from './postgres-publications.ts';
 export { PostgresServiceMonitor } from './postgres-service-monitor.ts';
 export { PostgresSpeakerRepository } from './postgres-speaker-repository.ts';
+export { DatabaseError, withoutQueryValues } from './without-query-values.ts';

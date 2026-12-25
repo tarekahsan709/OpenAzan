@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, eq, gt, lt } from 'drizzle-orm';
+import { and, eq, gt, lt, ne } from 'drizzle-orm';
 import type { AccountTokens, Clock, ListenerId } from '@openazan/core';
 import type { Database } from './database.ts';
 import { accountCodes, accountGrants, accountTokens } from './schema.ts';
@@ -9,8 +9,8 @@ export interface AccountCode {
   readonly listenerId: ListenerId;
   readonly redirectUri: string;
   readonly expiresAt: Date;
+  /** Made with SHA-256, the only way we accept. */
   readonly codeChallenge?: string;
-  readonly codeChallengeMethod?: string;
 }
 
 export interface AccountToken {
@@ -57,12 +57,11 @@ export class PostgresAccountTokens implements AccountTokens {
     return row?.listenerId;
   }
 
-  async saveCode({ code, codeChallenge, codeChallengeMethod, ...rest }: AccountCode) {
+  async saveCode({ code, codeChallenge, ...rest }: AccountCode) {
     await this.#db.insert(accountCodes).values({
       ...rest,
       codeHash: hash(code),
       codeChallenge: codeChallenge ?? null,
-      codeChallengeMethod: codeChallengeMethod ?? null,
     });
   }
 
@@ -78,7 +77,6 @@ export class PostgresAccountTokens implements AccountTokens {
         redirectUri: row.redirectUri,
         expiresAt: row.expiresAt,
         ...(row.codeChallenge && { codeChallenge: row.codeChallenge }),
-        ...(row.codeChallengeMethod && { codeChallengeMethod: row.codeChallengeMethod }),
       }
     );
   }
@@ -104,6 +102,30 @@ export class PostgresAccountTokens implements AccountTokens {
         .insert(accountTokens)
         .values({ accessHash: hash(accessToken), refreshHash, expiresAt });
     });
+  }
+
+  async revokeOthers(accessToken: string): Promise<void> {
+    const [kept] = await this.#db
+      .select({
+        listenerId: accountGrants.listenerId,
+        refreshHash: accountGrants.refreshHash,
+      })
+      .from(accountTokens)
+      .innerJoin(accountGrants, eq(accountGrants.refreshHash, accountTokens.refreshHash))
+      .where(eq(accountTokens.accessHash, hash(accessToken)));
+    if (!kept) return;
+    await this.#db
+      .delete(accountGrants)
+      .where(
+        and(
+          eq(accountGrants.listenerId, kept.listenerId),
+          ne(accountGrants.refreshHash, kept.refreshHash),
+        ),
+      );
+  }
+
+  async revokeAll(listenerId: ListenerId): Promise<void> {
+    await this.#db.delete(accountGrants).where(eq(accountGrants.listenerId, listenerId));
   }
 
   async removeExpired(): Promise<void> {

@@ -12,22 +12,21 @@ interface ConnectAlexaProps {
 /** The way to Amazon and back, with what to do while Alexa finishes or if it can't. */
 export async function ConnectAlexa({ searchParams, label }: ConnectAlexaProps) {
   const t = await getTranslations('setup.link');
-  if (await readParam(searchParams, 'linking')) {
-    return (
-      <>
-        <Notice tone="busy">{t('waiting')}</Notice>
-        <RefreshWhileWaiting />
-      </>
-    );
-  }
+  const isWaiting = (await readParam(searchParams, 'linking')) !== undefined;
+  const hasFailed = (await readParam(searchParams, 'problem')) !== undefined;
   return (
     <>
-      {(await readParam(searchParams, 'problem')) && (
-        <Notice tone="bad">{t('problem')}</Notice>
+      {isWaiting && (
+        <>
+          <Notice tone="busy">{t('waiting')}</Notice>
+          <RefreshWhileWaiting />
+        </>
       )}
+      {hasFailed && <Notice tone="bad">{t('problem')}</Notice>}
+      {/* Stays while we wait, because Alexa may never answer. */}
       <a
         href={`/auth/alexa?locale=${await getLocale()}`}
-        className={`justify-self-start ${buttonClass()}`}
+        className={`justify-self-start ${buttonClass(isWaiting ? 'secondary' : 'primary')}`}
       >
         {label}
       </a>

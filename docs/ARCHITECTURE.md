@@ -21,8 +21,8 @@ flowchart LR
 
 ## Packages
 
-Arrows show who may import whom. Rules sit at the bottom and know nothing about Alexa, AWS or
-the database, so they can be tested in milliseconds and the vendors can be replaced.
+Each package may import what lies below it. The rules sit at the bottom and use no vendor's
+code, so they can be tested in milliseconds and the vendors can be replaced.
 
 ```mermaid
 flowchart TD
@@ -42,8 +42,11 @@ A package can only import what its `package.json` lists, which enforces this. In
 | ---------------------- | ---------------------------------------------------------------- |
 | `core/src/domain`      | What to do next for an azan, and when. Pure functions and types  |
 | `core/src/application` | Use cases, and `ports.ts`: what they need from the outside world |
-| `adapters`             | One implementation of each port, and the only vendor SDKs        |
+| `adapters`             | One implementation of each port, on top of a vendor's service    |
 | `composition`          | Connects use cases to adapters, for the website and the service  |
+
+Two vendors shape the code around them, so they stay where they are used: Payload in
+`apps/web/src/admin`, and Alexa's own SDK in `services/azan/src/skill`.
 
 ## The life of one azan
 
@@ -128,8 +131,16 @@ which breaks idle connections, so each request opens a new one and closes it.
 and forms. Back, reload and a slow phone behave as people expect, and there is little
 JavaScript to go wrong.
 
-**Test doubles are tested.** The in-memory stores and the Postgres ones pass the same tests, so
-the fast tests can be trusted. The pretend Amazon in `tools/dev` drives the real handlers.
+**The stand-ins are tested too.** The in-memory stores for listeners, speakers, links and plays
+pass the same tests as the Postgres ones, so the fast tests can be trusted. The pretend Amazon
+in `tools/dev` drives the real handlers.
 
-**Nothing identifies a listener in the logs.** They never contain tokens, email addresses,
-account IDs or device IDs.
+**In the far north, the sun may not rise or set.** Prayer times then follow the nearest latitude
+where it does, so there are always five. Local mosques may do it differently.
+
+**One listener's trouble stays theirs.** The planner and the sender catch errors listener by
+listener. The planner also starts with whoever has waited longest, so it reaches everyone.
+
+**Nothing identifies a listener in the logs.** Our own code never logs tokens, email addresses,
+account IDs or device IDs. Database and mail errors can quote them, so `withoutQueryValues`
+and `SmtpAlertMailer` keep only the error's codes.

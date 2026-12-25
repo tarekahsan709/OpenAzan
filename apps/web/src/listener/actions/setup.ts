@@ -42,7 +42,7 @@ const speakerSchema = z.object({
 export async function nameSpeaker(form: FormData): Promise<void> {
   const listenerId = await requireListenerId();
   const { speakerId, name } = speakerSchema.parse(Object.fromEntries(form));
-  await website.ports.speakers.rename(listenerId, speakerId, name);
+  await website.accounts.nameSpeaker(listenerId, speakerId, name);
 
   const href = form.get('page') === '/setup' ? '/home?ready=1' : '/home';
   return redirect({ href, locale: await getLocale() });
@@ -53,6 +53,6 @@ export async function removeSpeaker(form: FormData): Promise<void> {
   const { speakerId } = speakerSchema
     .pick({ speakerId: true })
     .parse(Object.fromEntries(form));
-  await website.ports.speakers.remove(listenerId, speakerId);
+  await website.accounts.removeSpeaker(listenerId, speakerId);
   return redirect({ href: '/home', locale: await getLocale() });
 }

@@ -6,13 +6,11 @@
     "skipToContent": "Skip to content",
     "home": "Home",
     "settings": "Settings",
-    "signIn": "Sign in",
     "signOut": "Sign out",
     "privacy": "Privacy",
     "terms": "Terms",
     "sourceCode": "Source code",
-    "contact": "Contact",
-    "language": "Language"
+    "contact": "Contact"
   },
   "prayers": {
     "fajr": "Fajr",
@@ -22,8 +20,7 @@
     "isha": "Isha"
   },
   "sky": {
-    "label": "The sun’s path today in {city}",
-    "now": "The sun now"
+    "label": "The sun’s path today in {city}"
   },
   "landing": {
     "title": "Hear the azan at home, at every prayer",
@@ -101,7 +98,9 @@
   "setup": {
     "title": "Set up your Echo",
     "progress": "Step {step} of {total}",
-    "city": { "title": "Which city are you in?" },
+    "city": {
+      "title": "Which city are you in?"
+    },
     "link": {
       "title": "Connect Alexa",
       "text": "Amazon will ask whether OpenAzan may turn on its skill for you. Sign in there with the account your Echo uses.",
@@ -161,7 +160,7 @@
       "not-linked": "Connect Alexa first.",
       "no-recording": "There’s no recording to play yet. Please try again later.",
       "azan-is-near": "The next azan is less than two minutes away, so listen for that one instead.",
-      "just-played": "Something has just played. Wait a minute, then try again."
+      "still-busy": "Your Echo is still busy with the last azan. Wait a minute, then try again."
     }
   },
   "home": {
@@ -173,6 +172,7 @@
     "speakersTitle": "Your Echos",
     "speakerWorks": "Working",
     "speakerSilent": "Silent since {prayer} on {date}",
+    "speakerSilentLong": "Silent since {date}",
     "speakerSilentHelp": "Check that it’s plugged in and online, and that its routine is turned on. Then play a test.",
     "speakerUnnamed": "New Echo",
     "nameLabel": "Name",

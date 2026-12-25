@@ -1,8 +1,7 @@
-import { randomToken } from './account-linking/codes.ts';
 import { hasLocale } from 'next-intl';
-import type { AmazonScope } from '@openazan/adapters/amazon';
-import type { LoginWithAmazon } from '@openazan/adapters/amazon';
+import type { AmazonScope, LoginWithAmazon } from '@openazan/adapters/amazon';
 import { routing } from '@/i18n/routing.ts';
+import { randomToken } from './account-linking/codes.ts';
 import { readSession, type Trip } from './session.ts';
 
 const TRIP_LASTS_MS = 10 * 60_000;

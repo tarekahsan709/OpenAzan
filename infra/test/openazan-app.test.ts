@@ -19,10 +19,18 @@ describe('the AWS stacks', () => {
     expect(alexa.map(({ region }) => region)).toEqual(['eu-west-1', 'us-east-1']);
   });
 
-  it('run the sender every minute and leave retries to the next run', () => {
+  it.each([
+    ['Sender', 'rate(1 minute)'],
+    ['Planner', 'rate(10 minutes)'],
+  ])('run the %s at a %s, and leave retries to the next run', (name, rate) => {
+    const functionArn = Match.stringLikeRegexp(`^${name}`);
+
     Template.fromStack(build().clock).hasResourceProperties('AWS::Scheduler::Schedule', {
-      ScheduleExpression: 'rate(1 minute)',
-      Target: Match.objectLike({ RetryPolicy: { MaximumRetryAttempts: 0 } }),
+      ScheduleExpression: rate,
+      Target: Match.objectLike({
+        Arn: { 'Fn::GetAtt': [functionArn, 'Arn'] },
+        RetryPolicy: { MaximumRetryAttempts: 0 },
+      }),
     });
   });
 

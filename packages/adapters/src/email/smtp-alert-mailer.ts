@@ -1,6 +1,17 @@
 import { createTransport } from 'nodemailer';
+import { z } from 'zod';
 import type { AlertMailer, Listener, MissedAzan } from '@openazan/core';
-import { missedAzanEmail, type Email } from './missed-azan-email.ts';
+import type { Email } from './layout.ts';
+import { alexaDisconnectedEmail, missedAzanEmail } from './listener-emails.ts';
+
+/** A mail server that hangs must not hold up anyone's azan. */
+const TIMEOUTS = {
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 20_000,
+};
+
+const smtpError = z.object({ code: z.string(), responseCode: z.number() }).partial();
 
 export interface SmtpSettings {
   /** Such as `smtps://user:password@smtp.example.com`. */
@@ -21,15 +32,28 @@ export class SmtpAlertMailer implements AlertMailer {
 
   constructor(settings: SmtpSettings, transport?: AlertTransport) {
     this.#settings = settings;
-    this.#transport = transport ?? createTransport(settings.url);
+    this.#transport = transport ?? createTransport({ url: settings.url, ...TIMEOUTS });
   }
 
-  async sendMissedAzan(listener: Listener, missed: MissedAzan): Promise<void> {
-    const { from, appUrl } = this.#settings;
-    await this.#transport.sendMail({
-      from,
-      to: listener.email,
-      ...missedAzanEmail(listener, missed, appUrl),
-    });
+  sendMissedAzan(listener: Listener, missed: MissedAzan): Promise<void> {
+    return this.#send(listener, missedAzanEmail(listener, missed, this.#settings.appUrl));
   }
+
+  sendAlexaDisconnected(listener: Listener): Promise<void> {
+    return this.#send(listener, alexaDisconnectedEmail(listener, this.#settings.appUrl));
+  }
+
+  async #send({ email: to }: Listener, email: Email): Promise<void> {
+    try {
+      await this.#transport.sendMail({ from: this.#settings.from, to, ...email });
+    } catch (error) {
+      throw withoutRecipient(error);
+    }
+  }
+}
+
+/** Mail servers quote the recipient when they refuse, so keep only the codes. */
+function withoutRecipient(error: unknown): Error {
+  const { code = 'unknown', responseCode = '' } = smtpError.safeParse(error).data ?? {};
+  return new Error(`The mail server refused an email: ${code} ${responseCode}`.trim());
 }

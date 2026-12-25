@@ -5,7 +5,7 @@ import { redirect as leaveTo } from 'next/navigation';
 import { redirect } from '@/i18n/navigation.ts';
 import { issueCode } from '@/server/account-linking/codes.ts';
 import { requireListenerId } from '@/server/current-listener.ts';
-import { readSession } from '@/server/session.ts';
+import { pendingAlexaRequest, readSession } from '@/server/session.ts';
 import { website } from '@/server/website.ts';
 
 /**
@@ -15,7 +15,7 @@ import { website } from '@/server/website.ts';
 export async function createAccount(form: FormData): Promise<void> {
   const locale = await getLocale();
   const session = await readSession();
-  const { newcomer, alexaRequest } = session;
+  const { newcomer } = session;
   if (!newcomer) return redirect({ href: '/', locale });
   if (!form.has('agreed')) return redirect({ href: '/welcome', locale });
 
@@ -23,7 +23,8 @@ export async function createAccount(form: FormData): Promise<void> {
   session.listenerId = id;
   delete session.newcomer;
   await session.save();
-  return redirect({ href: alexaRequest ? '/allow-alexa' : '/setup', locale });
+  const href = pendingAlexaRequest(session) ? '/allow-alexa' : '/setup';
+  return redirect({ href, locale });
 }
 
 export async function signOut(): Promise<void> {
@@ -44,7 +45,7 @@ export async function deleteAccount(): Promise<void> {
 export async function answerAlexa(form: FormData): Promise<void> {
   const listenerId = await requireListenerId();
   const session = await readSession();
-  const { alexaRequest } = session;
+  const alexaRequest = pendingAlexaRequest(session);
   if (!alexaRequest) return redirect({ href: '/home', locale: await getLocale() });
   delete session.alexaRequest;
   await session.save();

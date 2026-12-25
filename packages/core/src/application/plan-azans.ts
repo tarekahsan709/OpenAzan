@@ -1,5 +1,5 @@
 import { addDays, calendarDateAt, prayersAfter, toIsoDate } from '@openazan/times';
-import type { Listener, ListenerId } from '../domain/listener.ts';
+import type { City, Listener, ListenerId } from '../domain/listener.ts';
 import { planAzan } from '../domain/play.ts';
 import { ruleFor, type PublishedPolicy } from '../domain/timing-policy.ts';
 import type { Ports } from './ports.ts';
@@ -11,16 +11,16 @@ const DAYS_AHEAD = 3;
 const RENEW_WITHIN_MS = 2 * DAY_MS;
 const LISTENERS_PER_RUN = 1000;
 
+type PlanAzansPorts = Pick<
+  Ports,
+  'clock' | 'listeners' | 'links' | 'logger' | 'monitor' | 'plays' | 'policies'
+>;
+
 /** Keeps every listener's next few days of azans planned. Safe to run as often as you like. */
 export class PlanAzans {
-  readonly #ports: Pick<
-    Ports,
-    'clock' | 'listeners' | 'links' | 'plays' | 'policies' | 'logger'
-  >;
+  readonly #ports: PlanAzansPorts;
 
-  constructor(
-    ports: Pick<Ports, 'clock' | 'listeners' | 'links' | 'plays' | 'policies' | 'logger'>,
-  ) {
+  constructor(ports: PlanAzansPorts) {
     this.#ports = ports;
   }
 
@@ -29,8 +29,9 @@ export class PlanAzans {
    * A listener's times then change from their next Fajr, never in the middle of a day.
    */
   async renew(): Promise<void> {
-    const { clock, listeners, policies, logger } = this.#ports;
+    const { clock, listeners, logger, monitor, policies } = this.#ports;
     const now = clock.now();
+    await monitor.beat('planner', now);
 
     const published = await policies.current();
     if (!published) {
@@ -38,13 +39,21 @@ export class PlanAzans {
       return;
     }
 
+    const until = new Date(now.getTime() + RENEW_WITHIN_MS);
     const due = await listeners.listNeedingPlan(
-      new Date(now.getTime() + RENEW_WITHIN_MS),
+      until,
       published.version,
       LISTENERS_PER_RUN,
     );
-    for (const listener of due) {
-      await this.#plan(listener, published, dateOfNextFajr(listener, published, now));
+    for (const id of due) {
+      try {
+        // Read each listener only now, because they may have changed city since the run began.
+        const listener = await listeners.beginPlan(id, now);
+        if (listener) await this.#renewPlan(listener, published);
+      } catch (error) {
+        // The next run starts with everyone else, so one listener can't hold the others up.
+        logger.error('A listener could not be planned', error);
+      }
     }
     logger.info('Renewed plans', { listeners: due.length });
   }
@@ -63,38 +72,35 @@ export class PlanAzans {
     if (!listener?.city || !link || !published) return;
 
     const yesterday = addDays(calendarDateAt(clock.now(), listener.city.timeZone), -1);
-    await this.#plan(listener, published, toIsoDate(yesterday));
+    await this.#plan(listener, listener.city, published, toIsoDate(yesterday));
+  }
+
+  async #renewPlan(listener: Listener, published: PublishedPolicy): Promise<void> {
+    if (!listener.city) return;
+    const nextFajr = dateOfNextFajr(listener.city, published, this.#ports.clock.now());
+    await this.#plan(listener, listener.city, published, nextFajr);
   }
 
   async #plan(
     listener: Listener,
-    published: PublishedPolicy,
+    city: City,
+    { policy, version }: PublishedPolicy,
     fromDate: string,
   ): Promise<void> {
-    if (!listener.city) return;
     const { clock, listeners, plays } = this.#ports;
     const now = clock.now();
-    const rule = ruleFor(published.policy, listener.city.country);
 
-    const azans = prayersAfter(now, DAYS_AHEAD, listener.city, rule)
+    const azans = prayersAfter(now, DAYS_AHEAD, city, ruleFor(policy, city.country))
       .filter(({ prayer }) => listener.prayers.includes(prayer))
       .map((time) => planAzan(listener.id, time));
 
     await plays.schedule(listener.id, azans, { now, fromDate });
-    await listeners.markPlanned(
-      listener.id,
-      new Date(now.getTime() + DAYS_AHEAD * DAY_MS),
-      published.version,
-    );
+    const plannedUntil = new Date(now.getTime() + DAYS_AHEAD * DAY_MS);
+    await listeners.markPlanned(listener.id, plannedUntil, version);
   }
 }
 
-function dateOfNextFajr(
-  { city }: Listener,
-  { policy }: PublishedPolicy,
-  now: Date,
-): string {
-  if (!city) return toIsoDate(calendarDateAt(now, 'UTC'));
+function dateOfNextFajr(city: City, { policy }: PublishedPolicy, now: Date): string {
   const fajr = prayersAfter(now, 1, city, ruleFor(policy, city.country)).find(
     ({ prayer }) => prayer === 'fajr',
   );

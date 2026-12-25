@@ -52,7 +52,7 @@ fixing it.
 | Folder                 | What it holds                                                         |
 | ---------------------- | --------------------------------------------------------------------- |
 | `packages/times`       | Prayer times for a place and a calculation rule                       |
-| `packages/core`        | The rules and use cases. Knows nothing about Alexa, AWS or databases  |
+| `packages/core`        | The rules and use cases, without any vendor's code                    |
 | `packages/adapters`    | Connects them to Amazon, Postgres, storage, email and the city search |
 | `packages/config`      | Reads and checks every setting                                        |
 | `packages/composition` | The one place where all of the above meet                             |

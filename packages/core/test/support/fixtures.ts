@@ -17,6 +17,22 @@ export const LONDON: City = {
   timeZone: 'Europe/London',
 };
 
+export const CAIRO: City = {
+  name: 'Cairo',
+  country: 'EG',
+  latitude: 30.06,
+  longitude: 31.25,
+  timeZone: 'Africa/Cairo',
+};
+
+export const NEW_YORK: City = {
+  name: 'New York',
+  country: 'US',
+  latitude: 40.71,
+  longitude: -74.01,
+  timeZone: 'America/New_York',
+};
+
 export const TIMING: TimingRule = {
   method: 'muslim-world-league',
   asr: 'standard',
@@ -51,6 +67,8 @@ export function linkFor(listenerId: ListenerId): AlexaLink {
   };
 }
 
+export const MORNING = new Date('2026-12-25T09:00:00Z');
+/** Dhuhr in London on the same day. */
 export const DUE = new Date('2026-12-25T12:02:00Z');
 
 export function aPlay(change: Partial<Play> = {}, prayer: Prayer = 'dhuhr'): Play {
@@ -63,3 +81,13 @@ export function secondsAfter(instant: Date, seconds: number): Date {
 }
 
 export const silentLogger: Logger = { info: () => undefined, error: () => undefined };
+
+/** How long after it was due each speaker started, in seconds. */
+export function secondsLate({ dueAt, startedAt }: Play): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(startedAt).map(([deviceId, at]) => [
+      deviceId,
+      (at.getTime() - dueAt.getTime()) / 1000,
+    ]),
+  );
+}

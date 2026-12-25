@@ -2,7 +2,7 @@
   "name": "@openazan/core",
   "version": "0.1.0",
   "private": true,
-  "description": "The rules and use cases of OpenAzan. Knows nothing about Alexa, AWS or databases.",
+  "description": "The rules and use cases of OpenAzan. Uses no vendor's code.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",

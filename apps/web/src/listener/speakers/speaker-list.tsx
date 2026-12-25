@@ -53,10 +53,12 @@ function SilentSince({
     day: 'numeric',
     month: 'long',
   });
-  const prayer = azan?.play.prayer ?? 'dhuhr';
+  const prayer = azan?.play.prayer;
   return (
     <span className="text-bole">
-      {t('home.speakerSilent', { prayer: t(`prayers.${prayer}`), date })}
+      {prayer
+        ? t('home.speakerSilent', { prayer: t(`prayers.${prayer}`), date })
+        : t('home.speakerSilentLong', { date })}
     </span>
   );
 }

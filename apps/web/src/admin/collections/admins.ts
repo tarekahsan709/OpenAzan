@@ -1,16 +1,30 @@
 import {
   APIError,
+  type CollectionBeforeChangeHook,
   type CollectionBeforeDeleteHook,
   type CollectionConfig,
+  type Endpoint,
 } from 'payload';
-import type { CollectionBeforeChangeHook } from 'payload';
 import { ADMIN_ROLES, isAdmin, isOwner, isOwnerField, isOwnerOrSelf } from '../access.ts';
 import { inviteEndpoint } from '../invitations/invite-endpoint.ts';
 import { resetPasswordEmail } from '../invitations/emails.ts';
 import type { Admin } from '../payload-types.ts';
+import { keepSecondFactor } from './keep-second-factor.ts';
 
 const MINUTE_MS = 60_000;
 const MIN_PASSWORD_LENGTH = 12;
+
+/**
+ * Stands in front of Payload's own endpoint, which lets whoever comes first create an owner
+ * while there are no admins. Here the first owner is invited, like everyone after them.
+ */
+const noFirstRegister: Endpoint = {
+  path: '/first-register',
+  method: 'post',
+  handler: () => {
+    throw new APIError('Admins join by invitation only.', 403, null, true);
+  },
+};
 
 /** People who can sign in to this panel. The only way in is an invitation from an owner. */
 export const Admins: CollectionConfig = {
@@ -29,6 +43,8 @@ export const Admins: CollectionConfig = {
     maxLoginAttempts: 5,
     lockTime: 15 * MINUTE_MS,
     forgotPassword: {
+      // So that nobody can fill an admin's mailbox by asking again and again.
+      minRequestInterval: 5 * MINUTE_MS,
       generateEmailSubject: () => resetPasswordEmail('').subject,
       generateEmailHTML: (details) => resetPasswordEmail(details?.token ?? '').html,
     },
@@ -42,8 +58,11 @@ export const Admins: CollectionConfig = {
     delete: isOwner,
     unlock: isOwner,
   },
-  endpoints: [inviteEndpoint],
-  hooks: { beforeChange: [keepAnOwner], beforeDelete: [keepAnOwnerOnDelete] },
+  endpoints: [inviteEndpoint, noFirstRegister],
+  hooks: {
+    beforeChange: [keepAnOwner, keepSecondFactor],
+    beforeDelete: [keepAnOwnerOnDelete],
+  },
   fields: [
     { name: 'name', type: 'text', required: true },
     {

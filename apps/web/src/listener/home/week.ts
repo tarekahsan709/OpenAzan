@@ -1,14 +1,19 @@
 import type { City, PastAzan } from '@openazan/core';
-import { calendarDateAt, PRAYERS, toIsoDate, type Prayer } from '@openazan/times';
+import {
+  addDays,
+  calendarDateAt,
+  PRAYERS,
+  toIsoDate,
+  type Prayer,
+} from '@openazan/times';
 
 const DAYS = 7;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type WeekState = 'played' | 'partly' | 'missed' | 'nothing';
 
 export interface WeekDay {
-  /** Some moment on that day, for showing its name. */
-  readonly date: Date;
+  /** Such as `2026-12-25`. */
+  readonly date: string;
   readonly states: Readonly<Record<Prayer, WeekState>>;
 }
 
@@ -18,11 +23,13 @@ export function toWeek(
   { timeZone }: City,
   now: Date,
 ): WeekDay[] {
-  const dayOf = (instant: Date) => toIsoDate(calendarDateAt(instant, timeZone));
+  const today = calendarDateAt(now, timeZone);
 
   return Array.from({ length: DAYS }, (_, index) => {
-    const date = new Date(now.getTime() - (DAYS - 1 - index) * DAY_MS);
-    const azans = history.filter(({ play }) => dayOf(play.dueAt) === dayOf(date));
+    const date = toIsoDate(addDays(today, index + 1 - DAYS));
+    const azans = history.filter(
+      ({ play }) => toIsoDate(calendarDateAt(play.dueAt, timeZone)) === date,
+    );
     const stateOf = (prayer: Prayer) =>
       toState(azans.find(({ play }) => play.prayer === prayer));
     return {

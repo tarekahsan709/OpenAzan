@@ -15,6 +15,7 @@ import {
   PostgresRecordingRepository,
   PostgresServiceMonitor,
   PostgresSpeakerRepository,
+  withoutQueryValues,
 } from '@openazan/adapters/postgres';
 import { S3FileStorage } from '@openazan/adapters/storage';
 import { consoleLogger, SecretBox, systemClock } from '@openazan/adapters/system';
@@ -43,24 +44,24 @@ export function composeService(config: ServiceConfig) {
     ? pretendAmazon(config.pretendServicesUrl)
     : AMAZON;
 
-  const links = new PostgresAlexaLinkRepository(
-    database,
-    new SecretBox(config.appSecret),
+  const links = withoutQueryValues(
+    new PostgresAlexaLinkRepository(database, new SecretBox(config.appSecret)),
   );
+  const accountTokens = withoutQueryValues(new PostgresAccountTokens(database, clock));
   /** The skill's own Amazon client, which may link accounts and send sensor events. */
   const skillClient = new LoginWithAmazon({ ...config.alexa, endpoints, clock });
 
-  const ports = {
+  const ports: Ports = {
     clock,
     logger: consoleLogger,
     links,
-    listeners: new PostgresListenerRepository(database),
-    speakers: new PostgresSpeakerRepository(database),
-    plays: new PostgresPlayRepository(database),
+    listeners: withoutQueryValues(new PostgresListenerRepository(database)),
+    speakers: withoutQueryValues(new PostgresSpeakerRepository(database)),
+    plays: withoutQueryValues(new PostgresPlayRepository(database)),
     policies: new PostgresPolicyRepository(database),
     recordings: new PostgresRecordingRepository(database),
     monitor: new PostgresServiceMonitor(database),
-    accountTokens: new PostgresAccountTokens(database, clock),
+    accountTokens,
     files: new S3FileStorage(config.storage),
     sensor: new AlexaMotionSensor({ endpoints, amazon: skillClient, links, clock }),
     credentials: skillClient,
@@ -69,18 +70,18 @@ export function composeService(config: ServiceConfig) {
       from: config.email.from,
       appUrl: config.appUrl,
     }),
-  } satisfies Ports;
+  };
 
   const planAzans = new PlanAzans(ports);
-  const unlinkAlexa = new UnlinkAlexa(ports);
-  const advancePlay = new AdvancePlay(ports, unlinkAlexa);
+  const advancePlay = new AdvancePlay(ports, new UnlinkAlexa(ports));
 
   return {
     ports,
     endpoints,
     skillClient,
+    /** The whole store of tokens, for the website, which issues them. */
+    accountTokens,
     planAzans,
-    unlinkAlexa,
     accounts: new Accounts(ports, planAzans),
     checkHealth: new CheckHealth(ports),
     getOverview: new GetOverview(ports),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextStep, playToStart, startDelays } from '../../src/index.ts';
+import { nextStep, playToStart } from '../../src/index.ts';
 import { aPlay, DUE, secondsAfter } from '../support/fixtures.ts';
 
 const at = (seconds: number) => secondsAfter(DUE, seconds);
@@ -87,13 +87,5 @@ describe('playToStart', () => {
 
     expect(playToStart([play], KITCHEN, at(100))).toBeUndefined();
     expect(playToStart([play], 'bedroom', at(100))).toBe(play);
-  });
-});
-
-describe('startDelays', () => {
-  it('measures each speaker from the prayer time', () => {
-    const play = aPlay({ startedAt: { [KITCHEN]: at(3), bedroom: at(5) } });
-
-    expect(startDelays(play)).toEqual({ [KITCHEN]: 3000, bedroom: 5000 });
   });
 });

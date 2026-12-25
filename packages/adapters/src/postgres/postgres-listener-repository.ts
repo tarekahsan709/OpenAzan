@@ -60,6 +60,7 @@ export class PostgresListenerRepository implements ListenerRepository {
       ...rest,
       ...(prayers && { prayers: [...prayers] }),
       ...(city && toCityColumns(city)),
+      ...((city ?? prayers) && { plannedUntil: null }),
     };
     if (Object.keys(columns).length === 0) return;
     await this.#db.update(listeners).set(columns).where(eq(listeners.id, id));
@@ -73,7 +74,7 @@ export class PostgresListenerRepository implements ListenerRepository {
     until: Date,
     policyVersion: number,
     limit: number,
-  ): Promise<Listener[]> {
+  ): Promise<ListenerId[]> {
     const isLinked = exists(
       this.#db.select().from(alexaLinks).where(eq(alexaLinks.listenerId, listeners.id)),
     );
@@ -83,12 +84,21 @@ export class PostgresListenerRepository implements ListenerRepository {
       ne(listeners.plannedPolicy, policyVersion),
     );
     const rows = await this.#db
-      .select()
+      .select({ id: listeners.id })
       .from(listeners)
       .where(and(isLinked, isNotNull(listeners.cityName), isOutdated))
-      .orderBy(sql`${asc(listeners.plannedUntil)} nulls first`)
+      .orderBy(sql`${asc(listeners.planTriedAt)} nulls first`)
       .limit(limit);
-    return rows.map(toListener);
+    return rows.map(({ id }) => id);
+  }
+
+  async beginPlan(id: ListenerId, at: Date): Promise<Listener | undefined> {
+    const [row] = await this.#db
+      .update(listeners)
+      .set({ planTriedAt: at })
+      .where(eq(listeners.id, id))
+      .returning();
+    return row && toListener(row);
   }
 
   async markPlanned(id: ListenerId, until: Date, policyVersion: number): Promise<void> {

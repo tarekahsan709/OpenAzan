@@ -21,14 +21,15 @@ import type {
   Outcome,
   PlayKind,
   RecordingKind,
+  ServiceJob,
   SpeakerId,
   TimingPolicy,
 } from '@openazan/core';
 import type { Prayer } from '@openazan/times';
 
 /**
- * The azan service's own tables. The admin panel keeps its content in a schema of its own and
- * only reaches these by publishing, so neither side can break the other.
+ * The azan service's own tables. The admin panel keeps its content in a schema of its own, and
+ * goes through `packages/core` for anything here, so neither side can break the other.
  */
 export const azan = pgSchema('azan');
 
@@ -57,6 +58,7 @@ export const listeners = azan.table(
     consentedAt: instant('consented_at').notNull(),
     plannedUntil: instant('planned_until'),
     plannedPolicy: integer('planned_policy'),
+    planTriedAt: instant('plan_tried_at'),
   },
   (table) => [
     index('listeners_planned_until').on(table.plannedUntil),
@@ -111,6 +113,8 @@ export const plays = azan.table(
       .on(table.dueAt)
       .where(sql`${table.outcome} is null`),
     index('plays_by_listener').on(table.listenerId, table.dueAt),
+    // For the dashboard, and for removing old plays.
+    index('plays_due_at').on(table.dueAt),
   ],
 );
 
@@ -147,9 +151,9 @@ export const recordings = azan.table('recordings', {
   publishedAt: instant('published_at').notNull(),
 });
 
-/** One row, which the sender updates every minute. */
+/** When each job that runs by the clock last started. */
 export const heartbeat = azan.table('heartbeat', {
-  id: integer().primaryKey(),
+  job: text().$type<ServiceJob>().primaryKey(),
   at: instant('at').notNull(),
 });
 
@@ -159,15 +163,18 @@ export const accountCodes = azan.table('account_codes', {
   listenerId: listenerId(),
   redirectUri: text('redirect_uri').notNull(),
   codeChallenge: text('code_challenge'),
-  codeChallengeMethod: text('code_challenge_method'),
   expiresAt: instant('expires_at').notNull(),
 });
 
-/** One per time a listener links Alexa. It lasts until they unlink. */
-export const accountGrants = azan.table('account_grants', {
-  refreshHash: text('refresh_hash').primaryKey(),
-  listenerId: listenerId(),
-});
+/** One per time a listener links Alexa. It lasts until they unlink, or link another. */
+export const accountGrants = azan.table(
+  'account_grants',
+  {
+    refreshHash: text('refresh_hash').primaryKey(),
+    listenerId: listenerId(),
+  },
+  (table) => [index('account_grants_listener').on(table.listenerId)],
+);
 
 export const accountTokens = azan.table(
   'account_tokens',

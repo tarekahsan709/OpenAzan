@@ -99,7 +99,7 @@ function skillRequest(request: object): RequestEnvelope {
 
 /** What the website and the admin panel have done by the time Alexa comes into it. */
 async function signUpListener() {
-  const { accounts, ports } = service;
+  const { accounts, accountTokens, ports } = service;
   const now = new Date();
   await ports.policies.publish({ standard: TIMING, countries: {} }, now);
   await ports.recordings.publish(
@@ -112,7 +112,7 @@ async function signUpListener() {
     locale: 'en',
   });
   await accounts.change(listener.id, { city: LONDON });
-  await ports.accountTokens.saveToken({
+  await accountTokens.saveToken({
     listenerId: listener.id,
     accessToken: ACCOUNT_TOKEN,
     refreshToken: 'refresh',

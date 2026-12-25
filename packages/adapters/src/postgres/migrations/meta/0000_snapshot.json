@@ -1,5 +1,5 @@
 {
-  "id": "5b0c128f-622f-42a3-a0da-d15763894300",
+  "id": "41b6e8f9-0c76-4d2f-ade6-f6230b46a4e2",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -28,12 +28,6 @@
         },
         "code_challenge": {
           "name": "code_challenge",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "code_challenge_method": {
-          "name": "code_challenge_method",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -81,7 +75,23 @@
           "notNull": true
         }
       },
-      "indexes": {},
+      "indexes": {
+        "account_grants_listener": {
+          "name": "account_grants_listener",
+          "columns": [
+            {
+              "expression": "listener_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "account_grants_listener_id_listeners_id_fk": {
           "name": "account_grants_listener_id_listeners_id_fk",
@@ -216,9 +226,9 @@
       "name": "heartbeat",
       "schema": "azan",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
+        "job": {
+          "name": "job",
+          "type": "text",
           "primaryKey": true,
           "notNull": true
         },
@@ -323,6 +333,12 @@
         "planned_policy": {
           "name": "planned_policy",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "plan_tried_at": {
+          "name": "plan_tried_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
@@ -512,6 +528,21 @@
               "asc": true,
               "nulls": "last"
             },
+            {
+              "expression": "due_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "plays_due_at": {
+          "name": "plays_due_at",
+          "columns": [
             {
               "expression": "due_at",
               "isExpression": false,

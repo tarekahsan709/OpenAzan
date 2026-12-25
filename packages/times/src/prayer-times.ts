@@ -3,6 +3,7 @@ import {
   Coordinates,
   HighLatitudeRule,
   Madhab,
+  PolarCircleResolution,
   PrayerTimes,
   type CalculationParameters,
 } from 'adhan';
@@ -44,11 +45,6 @@ const HIGH_LATITUDE = {
   'twilight-angle': HighLatitudeRule.TwilightAngle,
 } as const satisfies Record<TimingRule['highLatitude'], unknown>;
 
-/** Raised where the sun doesn't rise or set that day, so no time can be calculated. */
-export class NoPrayerTimeError extends Error {
-  override readonly name = 'NoPrayerTimeError';
-}
-
 /** The five prayer times of one day, in order. */
 export function prayerTimesOn(
   date: CalendarDate,
@@ -63,9 +59,7 @@ export function prayerTimesOn(
   return PRAYERS.map((prayer) => {
     const at = times[prayer];
     if (Number.isNaN(at.getTime())) {
-      throw new NoPrayerTimeError(
-        `No ${prayer} time at latitude ${place.latitude} on this date`,
-      );
+      throw new Error(`No ${prayer} time at latitude ${place.latitude} on this date`);
     }
     return { prayer, date, at };
   });
@@ -92,6 +86,8 @@ function parametersFor(rule: TimingRule): CalculationParameters {
   const parameters = METHOD_PARAMETERS[rule.method]();
   parameters.madhab = ASR_MADHAB[rule.asr];
   parameters.highLatitudeRule = HIGH_LATITUDE[rule.highLatitude];
+  // Where the sun doesn't rise or set, follow the nearest latitude where it does.
+  parameters.polarCircleResolution = PolarCircleResolution.AqrabBalad;
   Object.assign(parameters.adjustments, rule.offsets);
   return parameters;
 }

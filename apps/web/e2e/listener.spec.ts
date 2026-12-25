@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { deleteAccount, signIn, signUp } from './support/listener.ts';
 
 const LISTENER = 'listener@example.com';
 const PRETEND_AMAZON = 'http://localhost:4000';
@@ -33,9 +34,7 @@ test('a visitor signs in with Amazon and reads what we keep first', async () => 
   );
   await inspect('landing');
 
-  await page.getByRole('link', { name: 'Sign in with Amazon' }).click();
-  await page.getByLabel('Sign in as').fill(LISTENER);
-  await page.getByRole('button', { name: 'Allow' }).click();
+  await signIn(page, LISTENER);
 
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   await expect(page.getByText(LISTENER)).toBeVisible();
@@ -87,7 +86,7 @@ test('the home page shows the next azan and every Echo', async () => {
 
 test('a second test right away is refused with a reason', async () => {
   await page.getByRole('button', { name: /Play a.* test/ }).click();
-  await expect(page.getByText('Something has just played')).toBeVisible();
+  await expect(page.getByText('still busy with the last azan')).toBeVisible();
 });
 
 test('the listener changes their prayers and language', async () => {
@@ -119,12 +118,27 @@ test('the listener takes their data and leaves', async () => {
   });
   expect(data).not.toContain('pretend.');
 
-  await page.getByText('Delete account').click();
-  await page.getByLabel('I understand').check();
-  await page.getByRole('button', { name: 'Delete my account' }).click();
-  await expect(page.getByText('has been deleted')).toBeVisible();
+  await deleteAccount(page);
   await page.goto('/en/home');
   await expect(page.getByRole('link', { name: 'Sign in with Amazon' })).toBeVisible();
+});
+
+test('a phone that is still signed in after the account is gone can start again', async ({
+  browser,
+}) => {
+  const phone = await browser.newContext();
+  const tablet = await browser.newContext();
+  const [onPhone, onTablet] = [await phone.newPage(), await tablet.newPage()];
+  await signUp(onPhone, 'leaving@example.com');
+  await signIn(onTablet, 'leaving@example.com');
+  await expect(onTablet).toHaveURL(/\/setup/);
+
+  await onTablet.goto('/en/settings');
+  await deleteAccount(onTablet);
+
+  await onPhone.goto('/en/home');
+  await expect(onPhone.getByRole('link', { name: 'Sign in with Amazon' })).toBeVisible();
+  await Promise.all([phone.close(), tablet.close()]);
 });
 
 test('the pretend Echos really played the recording', async () => {

@@ -1,21 +1,21 @@
 import type { Listener, ListenerId, ListenerSettings } from '../domain/listener.ts';
+import type { SpeakerId } from '../domain/speaker.ts';
 import type { PlanAzans } from './plan-azans.ts';
 import type { AmazonIdentity, NewListener, Ports } from './ports.ts';
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
+type AccountsPorts = Pick<
+  Ports,
+  'clock' | 'listeners' | 'links' | 'speakers' | 'plays' | 'logger'
+>;
+
 /** A listener's own account: signing up, changing settings, and leaving. */
 export class Accounts {
-  readonly #ports: Pick<
-    Ports,
-    'clock' | 'listeners' | 'links' | 'speakers' | 'plays' | 'logger'
-  >;
+  readonly #ports: AccountsPorts;
   readonly #planAzans: PlanAzans;
 
-  constructor(
-    ports: Pick<Ports, 'clock' | 'listeners' | 'links' | 'speakers' | 'plays' | 'logger'>,
-    planAzans: PlanAzans,
-  ) {
+  constructor(ports: AccountsPorts, planAzans: PlanAzans) {
     this.#ports = ports;
     this.#planAzans = planAzans;
   }
@@ -40,6 +40,15 @@ export class Accounts {
   async change(id: ListenerId, settings: Partial<ListenerSettings>): Promise<void> {
     await this.#ports.listeners.update(id, settings);
     if (settings.city || settings.prayers) await this.#planAzans.startAfresh(id);
+  }
+
+  nameSpeaker(id: ListenerId, speaker: SpeakerId, name: string): Promise<void> {
+    return this.#ports.speakers.rename(id, speaker, name);
+  }
+
+  /** Takes a speaker off the list. It comes back if it plays again. */
+  removeSpeaker(id: ListenerId, speaker: SpeakerId): Promise<void> {
+    return this.#ports.speakers.remove(id, speaker);
   }
 
   /** Everything we hold about a listener, for them to keep. Leaves out credentials. */

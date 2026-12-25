@@ -23,11 +23,10 @@ export const FINISH_SETUP =
 export const SOMETHING_WENT_WRONG = 'Sorry, something went wrong. Please try again.';
 
 export function nextPrayer(
-  { next: { prayer, at }, city }: { next: PrayerTime; city: City },
+  { next: { prayer, at }, city: { timeZone } }: { next: PrayerTime; city: City },
   now: Date,
   locale: string,
 ): string {
-  const { timeZone } = city;
   const time = new Intl.DateTimeFormat(locale, {
     timeZone,
     hour: 'numeric',
@@ -37,5 +36,6 @@ export function nextPrayer(
     toIsoDate(calendarDateAt(at, timeZone)) === toIsoDate(calendarDateAt(now, timeZone));
 
   const day = isToday ? 'today' : 'tomorrow';
-  return `The next prayer in ${city.name} is ${PRAYER_NAMES[prayer]}, ${day} at ${time}.`;
+  // Without the city, whose name may be in a script that this voice can't read.
+  return `The next prayer is ${PRAYER_NAMES[prayer]}, ${day} at ${time}.`;
 }

@@ -40,7 +40,7 @@ export function startMailbox(smtpUrl: string, pagePort: number) {
         });
     },
   });
-  smtp.listen(Number(new URL(smtpUrl).port));
+  smtp.listen(Number(new URL(smtpUrl).port), 'localhost');
 
   const app = new Hono();
   app.get('/emails.json', (context) => context.json(emails));
@@ -63,7 +63,7 @@ export function startMailbox(smtpUrl: string, pagePort: number) {
         </body>`,
     ),
   );
-  const page = serve({ fetch: app.fetch, port: pagePort });
+  const page = serve({ fetch: app.fetch, hostname: 'localhost', port: pagePort });
 
   return {
     stop() {

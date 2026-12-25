@@ -52,6 +52,10 @@ export function startStorage(endpoint: string, folder: string) {
     return context.body(null, 204);
   });
 
-  const server = serve({ fetch: app.fetch, port: Number(new URL(endpoint).port) });
+  const server = serve({
+    fetch: app.fetch,
+    hostname: 'localhost',
+    port: Number(new URL(endpoint).port),
+  });
   return { stop: () => server.close() };
 }

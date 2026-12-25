@@ -37,7 +37,7 @@ const alexa: OAuth2Server.Client = {
   ],
 };
 
-const { accountTokens } = website.ports;
+const { accountTokens } = website;
 
 const model: OAuth2Server.AuthorizationCodeModel & OAuth2Server.RefreshTokenModel = {
   getClient(clientId, clientSecret = '') {

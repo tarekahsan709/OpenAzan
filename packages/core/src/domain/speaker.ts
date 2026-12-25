@@ -21,7 +21,10 @@ export interface Speaker {
  * Speakers that were silent already are left out, so a listener hears about an outage once,
  * however many azans it lasts.
  */
-export function newlySilent(speakers: readonly Speaker[], play: Play): Speaker[] {
+export function newlySilent(
+  speakers: readonly Speaker[],
+  play: Pick<Play, 'dueAt' | 'startedAt'>,
+): Speaker[] {
   return speakers.filter(
     (speaker) =>
       !speaker.silentSince &&

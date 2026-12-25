@@ -5,7 +5,7 @@ import { answerAlexa } from '@/listener/actions/account.ts';
 import { Page } from '@/listener/layout/page.tsx';
 import { Button, buttonClass } from '@/listener/ui/button.tsx';
 import { findOverview } from '@/server/current-listener.ts';
-import { readSession } from '@/server/session.ts';
+import { pendingAlexaRequest, readSession } from '@/server/session.ts';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('allowAlexa'))('title') };
@@ -14,8 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** For someone who started in the Alexa app: it wants to know whether they allow the link. */
 export default async function AllowAlexaPage() {
   const locale = await getLocale();
-  const { alexaRequest } = await readSession();
-  if (!alexaRequest) return redirect({ href: '/', locale });
+  if (!pendingAlexaRequest(await readSession())) return redirect({ href: '/', locale });
 
   const t = await getTranslations('allowAlexa');
   const overview = await findOverview();

@@ -1,3 +1,4 @@
+export { createEmail, type Email } from './layout.ts';
 export {
   SmtpAlertMailer,
   type AlertTransport,

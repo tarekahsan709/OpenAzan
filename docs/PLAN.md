@@ -121,11 +121,13 @@ Every azan is planned ahead as a stored record, so a restart can’t lose it and
 5. When Alexa sends `PlaybackStarted`, the play is marked as played for that Echo.
 6. If no Echo has opened the skill after a minute, the sender tries once more. All speakers in a home share one sensor, so retrying after one has opened would make that one play twice.
 7. Three minutes after the prayer time, any Echo that hasn’t started is marked missed. Nothing is sent after that, so an outage can’t cause a late azan.
-8. The listener gets one email per outage, not one per prayer.
+8. The listener gets one email per outage, not one per prayer. If Alexa disconnects altogether, they get one email about that instead.
 
 An admin timing change takes effect from the next Fajr in each listener’s city, never in the middle of a day.
 
-**The service watches itself too.** An outside monitor alerts the admin if the sender hasn’t run for five minutes, because that failure would silence every home at once.
+Where the sun doesn’t rise or set for part of the year, such as northern Norway, times follow the nearest latitude where it does. Mosques there use several different rules, so check this with one before inviting listeners from the far north.
+
+**The service watches itself too.** An outside monitor alerts the admin if the sender hasn’t run for five minutes, because that failure would silence every home at once. It also alerts if the planner stops, or if a whole day passes and no Echo has played anything.
 
 ### What we store
 
@@ -179,7 +181,7 @@ The biggest risk is Amazon changing how Alexa opens skills, because the whole pr
 | No free Alexa hosting | [New Alexa-hosted skills ended](https://developer.amazon.com/en-US/docs/alexa/ask-overviews/deprecated-features.html) on December 8, 2026 | Run the skill on our own AWS account |
 | Certification is refused | The sensor isn’t a physical device, though MAWAQIT and Daily Adhan offer the same kind | Submit early, with clear instructions for the testers |
 | Recording rights | A recitation can belong to the muezzin or broadcaster | Require a rights note before a recording can be published |
-| Prayer times differ from the local mosque | Calculated times are estimates | Show the method used, and let the admin set offsets |
+| Prayer times differ from the local mosque | Calculated times are estimates | Say on the website that the mosque’s timetable comes first, and let the admin set offsets |
 
 ### Costs that grow with listeners
 

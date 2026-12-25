@@ -52,4 +52,19 @@ describe('toWeek', () => {
       'nothing',
     ]);
   });
+
+  it('has seven different days when the clocks change', () => {
+    // Shortly after midnight, the day after London's clocks went forward.
+    const week = toWeek([], LONDON, new Date('2026-03-29T23:30:00Z'));
+
+    expect(week.map(({ date }) => date)).toEqual([
+      '2026-03-24',
+      '2026-03-25',
+      '2026-03-26',
+      '2026-03-27',
+      '2026-03-28',
+      '2026-03-29',
+      '2026-03-30',
+    ]);
+  });
 });

@@ -8,6 +8,7 @@ import {
   save,
   signIn,
 } from './support/admin.ts';
+import { signUp } from './support/listener.ts';
 import { silentMp3 } from './support/silent-mp3.ts';
 
 const OWNER = 'owner@example.com';
@@ -29,6 +30,9 @@ test.afterAll(async () => {
 test('nobody can create the first account but the invited owner', async () => {
   await open(page, '/admin');
   await expect(page).toHaveURL(/\/admin\/login/);
+  const answer = await callApi(page, 'POST', '/api/admins/first-register', STRANGER);
+  expect(answer.status).toBe(403);
+  expect(answer.text).toContain('by invitation only');
 
   ownerSecret = await acceptInvitation(page, OWNER);
   await expect(page.getByText('No prayer times yet')).toBeVisible();
@@ -44,7 +48,7 @@ test('a password alone opens nothing', async ({ browser }) => {
   expect((await callApi(visitor, 'POST', '/api/admins/invite', STRANGER)).status).toBe(
     403,
   );
-  await open(visitor, '/admin/listeners?email=a@example.com');
+  await open(visitor, '/admin/listeners');
   await expect(visitor).toHaveURL(/\/admin\/verify-totp/);
 
   await enterCode(visitor, ownerSecret);
@@ -126,9 +130,35 @@ test('the owner invites an editor, who can change the azan but not the people', 
     403,
   );
   expect((await callApi(editor, 'POST', '/api/admins', STRANGER)).status).toBe(403);
-  await open(editor, '/admin/listeners?email=a@example.com');
+  await open(editor, '/admin/listeners');
   await expect(editor.getByText('Only owners can look up listeners')).toBeVisible();
   await editor.close();
+});
+
+test('the owner helps a listener who has written in, and can delete them', async ({
+  browser,
+}) => {
+  const listener = 'someone@example.com';
+  const visitor = await browser.newPage();
+  await signUp(visitor, listener);
+  await visitor.close();
+
+  const find = async (email: string) => {
+    await open(page, '/admin/listeners');
+    await page.getByLabel('Email address of the listener').fill(email);
+    await page.getByRole('button', { name: 'Find' }).click();
+  };
+  await find('nobody@example.com');
+  await expect(page.getByText('No listener has signed up')).toBeVisible();
+
+  await find(listener);
+  await expect(page.getByText('Stopped at “city”')).toBeVisible();
+  expect(page.url()).not.toContain('someone');
+  await page.getByLabel('Delete this listener').check();
+  await page.getByRole('button', { name: 'Delete listener' }).click();
+  await expect(page.getByText('The listener has been deleted')).toBeVisible();
+  await find(listener);
+  await expect(page.getByText('No listener has signed up')).toBeVisible();
 });
 
 test('the health check reports that all is well', async ({ request }) => {

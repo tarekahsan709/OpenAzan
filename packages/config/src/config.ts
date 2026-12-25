@@ -77,8 +77,12 @@ function parse<Output extends ServiceVariables>(
   return result.data;
 }
 
-/** The pretend services let anyone in, so it must never be reachable from outside. */
-function assertSafe({ APP_URL, PRETEND_SERVICES_URL }: ServiceVariables): void {
+/** Marks the secrets in `.env.example`, which everyone can read. */
+const EXAMPLE_SECRET = 'only-for-development';
+
+/** What development needs would let anyone in, so it must never be reachable from outside. */
+function assertSafe(variables: ServiceVariables): void {
+  const { APP_URL, PRETEND_SERVICES_URL } = variables;
   if (['localhost', '127.0.0.1'].includes(new URL(APP_URL).hostname)) return;
   if (PRETEND_SERVICES_URL) {
     throw new ConfigError(
@@ -87,6 +91,11 @@ function assertSafe({ APP_URL, PRETEND_SERVICES_URL }: ServiceVariables): void {
   }
   if (!APP_URL.startsWith('https://')) {
     throw new ConfigError('APP_URL must start with https://, which Amazon insists on');
+  }
+  for (const [name, value] of Object.entries(variables)) {
+    if (typeof value === 'string' && value.includes(EXAMPLE_SECRET)) {
+      throw new ConfigError(`${name} is still the example. Make one of your own`);
+    }
   }
 }
 

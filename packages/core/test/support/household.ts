@@ -66,6 +66,10 @@ export function createHousehold({
 
   const alexa = new PretendAlexa();
   const emails: { listener: Listener; missed: MissedAzan }[] = [];
+  /** Who was told that Alexa has disconnected. */
+  const farewells: Listener[] = [];
+  /** Set this to make the mail server refuse everything. */
+  const mailServer = { isDown: false };
   const ports: Ports = {
     clock: timerClock,
     logger: silentLogger,
@@ -84,7 +88,12 @@ export function createHousehold({
     },
     mailer: {
       sendMissedAzan: (listener, missed) => {
+        if (mailServer.isDown) return Promise.reject(new Error('Mail server down'));
         emails.push({ listener, missed });
+        return Promise.resolve();
+      },
+      sendAlexaDisconnected: (listener) => {
+        farewells.push(listener);
         return Promise.resolve();
       },
     },
@@ -118,6 +127,8 @@ export function createHousehold({
     ports,
     alexa,
     emails,
+    farewells,
+    mailServer,
     openSkill,
     planAzans,
     unlinkAlexa,
@@ -132,3 +143,9 @@ export function createHousehold({
 }
 
 export type Household = ReturnType<typeof createHousehold>;
+
+export const slots = ({ db }: Household) =>
+  [...db.plays.values()].map(({ id }) => id.slot);
+
+export const dueAt = ({ db }: Household, slot: string) =>
+  [...db.plays.values()].find(({ id }) => id.slot === slot)?.dueAt;

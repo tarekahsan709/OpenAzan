@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { directionOf, routing } from '@/i18n/routing.ts';
 import { SiteFooter } from '@/listener/layout/site-footer.tsx';
 import { SiteHeader } from '@/listener/layout/site-header.tsx';
-import { readSession } from '@/server/session.ts';
+import { findOverview } from '@/server/current-listener.ts';
 import { config } from '@/server/website.ts';
 import './listener.css';
 
@@ -39,14 +39,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LocaleLayout({ children, params }: LocaleLayoutProps) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
-  const { listenerId } = await readSession();
 
   return (
     <html lang={locale} dir={directionOf(locale)}>
       <body>
         <NextIntlClientProvider>
           <div className="flex min-h-dvh flex-col">
-            <SiteHeader isSignedIn={listenerId !== undefined} />
+            <SiteHeader isSignedIn={(await findOverview()) !== undefined} />
             <main id="content" className="pb-16">
               {children}
             </main>

@@ -105,7 +105,7 @@ function Marker({ point, children }: { point: SkyPoint; children: React.ReactNod
   );
 }
 
-/** A turned tile: filled once the azan has played, crossed if it was missed. */
+/** A turned tile: filled once the azan has played, outlined in red if it was missed. */
 export function PrayerMark({ mark }: { mark?: AzanMark | undefined }) {
   const look = {
     played: 'border-turquoise bg-turquoise',

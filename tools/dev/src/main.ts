@@ -67,7 +67,11 @@ function startPretendServices(
   const app = new Hono()
     .route('/', createPretendAmazon(service, config))
     .route('/', createPretendCities());
-  const server = serve({ fetch: app.fetch, port: Number(new URL(url).port) });
+  const server = serve({
+    fetch: app.fetch,
+    hostname: 'localhost',
+    port: Number(new URL(url).port),
+  });
   return { stop: () => server.close() };
 }
 

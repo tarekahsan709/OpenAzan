@@ -1,5 +1,6 @@
 import type { ListenerId } from '../domain/listener.ts';
 import {
+  hasReachedAlexa,
   nextStep,
   type Outcome,
   type Play,
@@ -7,6 +8,7 @@ import {
   type Step,
 } from '../domain/play.ts';
 import { newlySilent } from '../domain/speaker.ts';
+import { unlimited } from './limiter.ts';
 import { AlexaUnlinkedError, type Ports, type SensorState } from './ports.ts';
 import type { UnlinkAlexa } from './unlink-alexa.ts';
 
@@ -25,21 +27,28 @@ export class AdvancePlay {
     this.#unlinkAlexa = unlinkAlexa;
   }
 
-  /** Carries out every step due by `until`, waiting for the ones still ahead. */
-  async run(id: PlayId, until: Date): Promise<void> {
-    const { clock, plays } = this.#ports;
+  /**
+   * Carries out every step due by `until`, waiting for the ones still ahead. Only the work
+   * goes through `limit`, never the waiting, so a sleeping play doesn't hold others up.
+   */
+  async run(id: PlayId, until: Date, limit = unlimited): Promise<void> {
+    for (;;) {
+      const wakeAt = await limit(() => this.#performDueSteps(id, until));
+      if (!wakeAt) return;
+      await this.#ports.clock.sleepUntil(wakeAt);
+    }
+  }
 
+  /** Returns when the next step falls due, or `undefined` if this run is done with the play. */
+  async #performDueSteps(id: PlayId, until: Date): Promise<Date | undefined> {
+    const { clock, plays } = this.#ports;
     for (;;) {
       // Read the play again each time, because a speaker or another run may have changed it.
       const play = await plays.find(id);
       const step = play && nextStep(play, clock.now());
-      if (!step || step.at > until) return;
-
-      if (step.at > clock.now()) {
-        await clock.sleepUntil(step.at);
-      } else if (!(await this.#perform(step, play))) {
-        return;
-      }
+      if (!step || step.at > until) return undefined;
+      if (step.at > clock.now()) return step.at;
+      if (!(await this.#perform(step, play))) return undefined;
     }
   }
 
@@ -93,30 +102,28 @@ export class AdvancePlay {
     // Only the run that closes the play goes on, so a listener never gets two emails.
     if (!(await plays.close(play.id, outcome))) return;
     logger.info('Play closed', { slot: play.id.slot, outcome });
-    if (play.kind === 'azan') await this.#raiseAlarm(play);
+    // If we never got through to Alexa, the fault is ours and no speaker is to blame.
+    if (hasReachedAlexa(play)) await this.#raiseAlarm(play);
   }
 
-  /** Notes which speakers have just gone silent, and tells the listener once. */
+  /** Tells the listener, once, about speakers that have just gone silent. */
   async #raiseAlarm(play: Play): Promise<void> {
+    const { id, prayer, dueAt } = play;
     const { listeners, speakers, mailer, logger } = this.#ports;
-    const silent = newlySilent(await speakers.list(play.id.listenerId), play);
+    if (!prayer) return;
+    const silent = newlySilent(await speakers.list(id.listenerId), play);
     if (silent.length === 0) return;
 
+    // Email first: if that fails, the next missed azan tries again.
+    const listener = await listeners.find(id.listenerId);
+    if (listener?.emailAlerts && listener.city) {
+      const { city } = listener;
+      await mailer.sendMissedAzan(listener, { prayer, dueAt, city, speakers: silent });
+      logger.info('Sent a missed-azan email', { slot: id.slot, speakers: silent.length });
+    }
     await speakers.markSilent(
-      silent.map(({ id }) => id),
-      play.dueAt,
+      silent.map((speaker) => speaker.id),
+      dueAt,
     );
-    const listener = await listeners.find(play.id.listenerId);
-    if (!listener?.emailAlerts || !listener.city) return;
-
-    await mailer.sendMissedAzan(listener, {
-      play,
-      city: listener.city,
-      speakers: silent,
-    });
-    logger.info('Sent a missed-azan email', {
-      slot: play.id.slot,
-      speakers: silent.length,
-    });
   }
 }

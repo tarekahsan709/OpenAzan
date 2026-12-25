@@ -6,27 +6,33 @@
 Have a monitoring service call it every few minutes and message you. This matters more than any
 other step here: if the sender stops, listeners hear nothing, and silence is easy to miss.
 
-| Problem                | What it means                          | What to do                                       |
-| ---------------------- | -------------------------------------- | ------------------------------------------------ |
-| `sender-stopped`       | The sender hasn't run for five minutes | Look at the Sender function's logs in CloudWatch |
-| `no-timing`            | No one has saved the Timing page       | Save it                                          |
-| `no-recording`         | No recording is on air                 | Choose one under Azan                            |
-| `database-unreachable` | The website can't reach the database   | Check the provider's status page and your limits |
+| Problem                | What it means                                                 | What to do                                                                             |
+| ---------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `sender-stopped`       | The sender hasn't run for five minutes                        | Look at the Sender function's logs in CloudWatch                                       |
+| `planner-stopped`      | The planner hasn't run for an hour                            | Look at the Planner function's logs. Planned azans still play for two days             |
+| `nothing-plays`        | At least 20 azans went out in a day and no speaker played one | Play a test yourself. Then check the skill in the developer console, and the recording |
+| `no-timing`            | No one has saved the Timing page                              | Save it                                                                                |
+| `no-recording`         | No recording is on air                                        | Choose one under Azan                                                                  |
+| `database-unreachable` | The website can't reach the database                          | Check the provider's status page and your limits                                       |
 
 The dashboard in the admin panel shows the same, plus how many azans played in the last week and
-how long the slowest took. A sudden rise in missed azans across many listeners usually points to
+how long the slowest took. It also counts listeners without planned azans, which should be zero.
+A sudden rise in missed azans across many listeners usually points to
 Amazon.
 
 ## Update
 
-```sh
-git pull
-pnpm install
-pnpm deploy:aws
-```
+Pick a quiet moment between two prayers. The database has to be updated before the functions on
+AWS, and Vercel does that when it deploys the website:
 
-Vercel deploys the website by itself when your copy of `main` changes, and updates the database
-first. Pick a quiet moment between two prayers.
+1. Bring the new version into your own copy of the repository, and push it to `main`.
+2. Wait until Vercel shows that deployment as ready.
+3. Update the functions:
+
+   ```sh
+   pnpm install
+   pnpm deploy:aws
+   ```
 
 ## Back up
 
@@ -38,12 +44,12 @@ change the privacy policy to match.
 
 ## Change a secret
 
-| Secret                                       | What happens when you change it                                           |
-| -------------------------------------------- | ------------------------------------------------------------------------- |
-| `APP_SECRET`                                 | Everyone is signed out, and **every listener has to connect Alexa again** |
-| `ACCOUNT_LINKING_SECRET`                     | Nothing, if you upload the account linking file again right away          |
-| `ALEXA_CLIENT_SECRET`, `LOGIN_CLIENT_SECRET` | Nothing, once both places have the new one                                |
-| Database, storage and SMTP                   | Nothing, once both places have the new one                                |
+| Secret                                       | What happens when you change it                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `APP_SECRET`                                 | Everyone is signed out, and **every listener has to connect Alexa again**. They get an email when their next azan is due |
+| `ACCOUNT_LINKING_SECRET`                     | Nothing, if you upload the account linking file again right away                                                         |
+| `ALEXA_CLIENT_SECRET`, `LOGIN_CLIENT_SECRET` | Nothing, once both places have the new one                                                                               |
+| Database, storage and SMTP                   | Nothing, once both places have the new one                                                                               |
 
 After any change, update Vercel and deploy, then run `pnpm config:push`. The functions on AWS
 pick up the new settings within five minutes.
@@ -70,8 +76,8 @@ data, do it there, or point them to **Settings**.
 
 ## What it can carry
 
-The sender starts up to 200 azans at once, and one run handles everything due in its minute. A
-big city's Maghrib is the busiest moment, because everyone there shares it. Watch "Slowest
+One run of the sender handles everything due in its minute, and works on 200 homes at the same
+time. A big city's Maghrib is the busiest moment, because everyone there shares it. Watch "Slowest
 start" on the dashboard as you grow. If it climbs, look at the database first.
 
 City searches go to Open-Meteo, whose free service is for non-commercial use. Results are kept

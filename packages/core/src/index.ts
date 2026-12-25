@@ -2,6 +2,7 @@ export * from './domain/alexa-link.ts';
 export * from './domain/listener.ts';
 export * from './domain/play.ts';
 export * from './domain/recording.ts';
+export * from './domain/schedule.ts';
 export * from './domain/setup.ts';
 export * from './domain/speaker.ts';
 export * from './domain/timing-policy.ts';

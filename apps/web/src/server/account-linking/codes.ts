@@ -15,14 +15,14 @@ export async function issueCode(
   listenerId: ListenerId,
   { redirectUri, codeChallenge }: CodeRequest,
 ): Promise<string> {
-  const { accountTokens, clock } = website.ports;
+  const { accountTokens, ports } = website;
   const code = randomToken();
   await accountTokens.saveCode({
     code,
     listenerId,
     redirectUri,
-    expiresAt: new Date(clock.now().getTime() + CODE_LASTS_MS),
-    ...(codeChallenge && { codeChallenge, codeChallengeMethod: 'S256' }),
+    expiresAt: new Date(ports.clock.now().getTime() + CODE_LASTS_MS),
+    ...(codeChallenge && { codeChallenge }),
   });
   return code;
 }

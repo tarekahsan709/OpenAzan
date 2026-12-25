@@ -19,6 +19,15 @@ const tokenResponse = z.object({
 const errorResponse = z.object({ error: z.string() });
 const profileResponse = z.object({ user_id: z.string(), email: z.email() });
 
+/** Amazon doesn't know a code or token, or no longer accepts it. */
+class InvalidGrantError extends Error {
+  override readonly name = 'InvalidGrantError';
+
+  constructor() {
+    super('Amazon refused a code or token');
+  }
+}
+
 /** What we ask a person to agree to on Amazon's page. */
 export type AmazonScope = 'profile' | 'alexa::skills:account_linking';
 
@@ -73,11 +82,16 @@ export class LoginWithAmazon implements CredentialExchange {
   }
 
   /** @throws {AlexaUnlinkedError} if the person has withdrawn their permission. */
-  refresh(refreshToken: string): Promise<EventCredentials> {
-    return this.#requestToken({
-      grant_type: 'refresh_token',
-      refresh_token: refreshToken,
-    });
+  async refresh(refreshToken: string): Promise<EventCredentials> {
+    try {
+      return await this.#requestToken({
+        grant_type: 'refresh_token',
+        refresh_token: refreshToken,
+      });
+    } catch (error) {
+      if (!(error instanceof InvalidGrantError)) throw error;
+      throw new AlexaUnlinkedError('Amazon no longer accepts this permission');
+    }
   }
 
   async identify(accessToken: string): Promise<AmazonIdentity> {
@@ -108,9 +122,7 @@ export class LoginWithAmazon implements CredentialExchange {
 
     if (!response.ok) {
       const reason = errorResponse.safeParse(body).data?.error ?? 'unknown';
-      if (reason === 'invalid_grant') {
-        throw new AlexaUnlinkedError('Amazon no longer accepts this grant');
-      }
+      if (reason === 'invalid_grant') throw new InvalidGrantError();
       throw new Error(`Amazon token request failed: ${response.status} ${reason}`);
     }
 

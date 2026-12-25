@@ -1,3 +1,4 @@
+import type { Prayer } from '@openazan/times';
 import type { AlexaLink, EventCredentials } from '../domain/alexa-link.ts';
 import type {
   City,
@@ -65,25 +66,34 @@ export interface ListenerRepository {
   find(id: ListenerId): Promise<Listener | undefined>;
   findByAccount(accountHash: string): Promise<Listener | undefined>;
   findByEmail(email: string): Promise<Listener | undefined>;
+  /** A change of city or prayers also marks their plan as outdated. */
   update(id: ListenerId, change: ListenerChange): Promise<void>;
   /** Removes the listener and everything that belongs to them. */
   remove(id: ListenerId): Promise<void>;
   /**
    * Linked listeners whose plan ends before `until`, or was made with an older policy.
-   * Returns at most `limit`, the most urgent first.
+   * Returns at most `limit`, those we tried longest ago first.
    */
-  listNeedingPlan(until: Date, policyVersion: number, limit: number): Promise<Listener[]>;
+  listNeedingPlan(
+    until: Date,
+    policyVersion: number,
+    limit: number,
+  ): Promise<ListenerId[]>;
+  /** Notes the attempt, and returns the listener as they are now. */
+  beginPlan(id: ListenerId, at: Date): Promise<Listener | undefined>;
   markPlanned(id: ListenerId, until: Date, policyVersion: number): Promise<void>;
 }
 
 export interface AlexaLinkRepository {
   save(link: AlexaLink): Promise<void>;
+  /** Returns nothing for credentials we can no longer read, as after a change of secret. */
   find(listenerId: ListenerId): Promise<AlexaLink | undefined>;
-  remove(listenerId: ListenerId): Promise<void>;
+  /** Returns false if there was no link. */
+  remove(listenerId: ListenerId): Promise<boolean>;
 }
 
 export interface SpeakerRepository {
-  /** Remembers a speaker the first time it opens the skill. */
+  /** Remembers a speaker the first time it plays. */
   remember(listenerId: ListenerId, deviceId: string, at: Date): Promise<void>;
   list(listenerId: ListenerId): Promise<Speaker[]>;
   /** Only changes a speaker that belongs to the listener. */
@@ -105,7 +115,8 @@ export interface ReplaceFrom {
 export interface PlayRepository {
   /**
    * Adds the given azans. Those already planned give way if they are still ahead at `now` and
-   * fall on `fromDate` (`2026-12-25`) or later. A play whose sensor has tripped never changes.
+   * fall on `fromDate` (`2026-12-25`) or later. A play whose sensor has tripped never changes,
+   * unless it is over and the new one is another azan. See `ANOTHER_AZAN_AFTER_MS`.
    */
   schedule(
     listenerId: ListenerId,
@@ -125,7 +136,8 @@ export interface PlayRepository {
   markStarted(id: PlayId, deviceId: string, at: Date): Promise<void>;
   /** Returns false if another run has closed it already. */
   close(id: PlayId, outcome: Outcome): Promise<boolean>;
-  removeAhead(listenerId: ListenerId, now: Date): Promise<void>;
+  /** Drops every play that isn't closed, also one that is under way. */
+  removeOpen(listenerId: ListenerId): Promise<void>;
   removeDueBefore(instant: Date): Promise<void>;
 }
 
@@ -140,10 +152,12 @@ export interface RecordingRepository {
   withdraw(kind: RecordingKind): Promise<void>;
 }
 
-/** The sender signs in here every minute, so anyone can see that it is alive. */
+export type ServiceJob = 'planner' | 'sender';
+
+/** The jobs that run by the clock sign in here each time, so anyone can see they are alive. */
 export interface ServiceMonitor {
-  beat(at: Date): Promise<void>;
-  lastBeat(): Promise<Date | undefined>;
+  beat(job: ServiceJob, at: Date): Promise<void>;
+  lastBeats(): Promise<Partial<Record<ServiceJob, Date>>>;
   summary(from: Date, to: Date): Promise<ServiceSummary>;
 }
 
@@ -151,6 +165,9 @@ export interface ServiceSummary {
   readonly listeners: number;
   readonly linkedListeners: number;
   readonly silentSpeakers: number;
+  /** Linked listeners with a city but no azans ahead. Anyone here needs a look. */
+  readonly withoutPlan: number;
+  /** Leaves out listeners who have never heard an azan, because their setup isn't done. */
   readonly prayers: readonly PrayerSummary[];
 }
 
@@ -166,6 +183,9 @@ export interface PrayerSummary {
 /** Tells whose request it is, from the token we gave Alexa when the account was linked. */
 export interface AccountTokens {
   findListener(accessToken: string): Promise<ListenerId | undefined>;
+  /** Withdraws every token of the account that `accessToken` belongs to, except its own. */
+  revokeOthers(accessToken: string): Promise<void>;
+  revokeAll(listenerId: ListenerId): Promise<void>;
   removeExpired(): Promise<void>;
 }
 
@@ -193,11 +213,14 @@ export interface CredentialExchange {
 }
 
 export interface MissedAzan {
-  readonly play: Play;
+  readonly prayer: Prayer;
+  readonly dueAt: Date;
   readonly city: City;
   readonly speakers: readonly Speaker[];
 }
 
 export interface AlertMailer {
   sendMissedAzan(listener: Listener, missed: MissedAzan): Promise<void>;
+  /** Alexa no longer lets us in, so the azan has stopped until they connect again. */
+  sendAlexaDisconnected(listener: Listener): Promise<void>;
 }

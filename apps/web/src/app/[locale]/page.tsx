@@ -7,7 +7,7 @@ import { buttonClass } from '@/listener/ui/button.tsx';
 import { Notice } from '@/listener/ui/notice.tsx';
 import { readParam, type SearchParams } from '@/server/search-params.ts';
 import { redirect } from '@/i18n/navigation.ts';
-import { readSession } from '@/server/session.ts';
+import { findOverview } from '@/server/current-listener.ts';
 import { calendarDateAt, prayerTimesOn } from '@openazan/times';
 
 const STEPS = ['city', 'link', 'routine'] as const;
@@ -21,8 +21,7 @@ export default async function LandingPage({
   const locale = await getLocale();
   const problem = await readParam(searchParams, 'problem');
   const deleted = await readParam(searchParams, 'deleted');
-  const { listenerId } = await readSession();
-  if (listenerId && !problem) return redirect({ href: '/home', locale });
+  if (!problem && (await findOverview())) return redirect({ href: '/home', locale });
 
   const city = exampleCity(locale);
   const now = new Date();

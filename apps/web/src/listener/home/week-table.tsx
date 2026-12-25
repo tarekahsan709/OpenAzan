@@ -12,12 +12,7 @@ const SHAPES: Readonly<Record<WeekState, string>> = {
 };
 const LEGEND = ['played', 'partly', 'missed'] as const;
 
-interface WeekTableProps {
-  readonly days: readonly WeekDay[];
-  readonly timeZone: string;
-}
-
-export function WeekTable({ days, timeZone }: WeekTableProps) {
+export function WeekTable({ days }: { days: readonly WeekDay[] }) {
   const t = useTranslations();
   const format = useFormatter();
   return (
@@ -30,11 +25,11 @@ export function WeekTable({ days, timeZone }: WeekTableProps) {
             </th>
             {days.map(({ date }) => (
               <th
-                key={date.getTime()}
+                key={date}
                 scope="col"
                 className="py-2 text-sm font-medium sm:text-base"
               >
-                {format.dateTime(date, { timeZone, weekday: 'short' })}
+                {format.dateTime(new Date(date), { timeZone: 'UTC', weekday: 'short' })}
               </th>
             ))}
           </tr>
@@ -46,7 +41,7 @@ export function WeekTable({ days, timeZone }: WeekTableProps) {
                 {t(`prayers.${prayer}`)}
               </th>
               {days.map(({ date, states }) => (
-                <td key={date.getTime()}>
+                <td key={date}>
                   <Shape state={states[prayer]} />
                   <span className="sr-only">{t(`home.${states[prayer]}`)}</span>
                 </td>

@@ -1,5 +1,5 @@
 import type { ListenerId } from '../domain/listener.ts';
-import { planTest, type Play, type PlayId } from '../domain/play.ts';
+import { planTest, type PlayId } from '../domain/play.ts';
 import type { AdvancePlay } from './advance-play.ts';
 import type { Ports } from './ports.ts';
 
@@ -7,7 +7,13 @@ import type { Ports } from './ports.ts';
 const QUIET_BEFORE_AZAN_MS = 2 * 60_000;
 const QUIET_AFTER_PLAY_MS = 60_000;
 
-export type TestRefusal = 'not-linked' | 'no-recording' | 'azan-is-near' | 'just-played';
+/** An open play older than this is one we can't clear, and a test may well help. */
+const LOOK_BACK_MS = 10 * 60_000;
+
+/** A test normally closes after a minute. Past this, nobody should be kept waiting for it. */
+const STOP_WAITING_AFTER_MS = 90_000;
+
+export type TestRefusal = 'not-linked' | 'no-recording' | 'azan-is-near' | 'still-busy';
 
 export type StartTestResult =
   | { readonly kind: 'started'; readonly id: PlayId }
@@ -19,15 +25,14 @@ export interface TestProgress {
   readonly deviceIds: readonly string[];
 }
 
+type StartTestPorts = Pick<Ports, 'clock' | 'links' | 'plays' | 'recordings'>;
+
 /** Plays the azan on the listener's speakers right now, exactly as a real one would. */
 export class StartTest {
-  readonly #ports: Pick<Ports, 'clock' | 'links' | 'plays' | 'recordings'>;
+  readonly #ports: StartTestPorts;
   readonly #advancePlay: AdvancePlay;
 
-  constructor(
-    ports: Pick<Ports, 'clock' | 'links' | 'plays' | 'recordings'>,
-    advancePlay: AdvancePlay,
-  ) {
+  constructor(ports: StartTestPorts, advancePlay: AdvancePlay) {
     this.#ports = ports;
     this.#advancePlay = advancePlay;
   }
@@ -45,8 +50,15 @@ export class StartTest {
   }
 
   async progress(id: PlayId): Promise<TestProgress | undefined> {
-    const play = await this.#ports.plays.find(id);
-    return play?.kind === 'test' ? progressOf(play) : undefined;
+    const { clock, plays } = this.#ports;
+    const play = await plays.find(id);
+    if (play?.kind !== 'test') return undefined;
+
+    const deviceIds = Object.keys(play.startedAt);
+    if (deviceIds.length > 0) return { state: 'heard', deviceIds };
+    const waitedMs = clock.now().getTime() - play.dueAt.getTime();
+    const isOver = play.outcome !== undefined || waitedMs > STOP_WAITING_AFTER_MS;
+    return { state: isOver ? 'silent' : 'waiting', deviceIds };
   }
 
   async #reasonToRefuse(listenerId: ListenerId): Promise<TestRefusal | undefined> {
@@ -57,16 +69,13 @@ export class StartTest {
     const now = clock.now();
     const nearby = await plays.listBetween(
       listenerId,
-      new Date(now.getTime() - QUIET_AFTER_PLAY_MS),
+      new Date(now.getTime() - LOOK_BACK_MS),
       new Date(now.getTime() + QUIET_BEFORE_AZAN_MS),
     );
     if (nearby.some(({ dueAt }) => dueAt > now)) return 'azan-is-near';
-    return nearby.length > 0 ? 'just-played' : undefined;
-  }
-}
 
-function progressOf(play: Play): TestProgress {
-  const deviceIds = Object.keys(play.startedAt);
-  if (deviceIds.length > 0) return { state: 'heard', deviceIds };
-  return { state: play.outcome ? 'silent' : 'waiting', deviceIds };
+    const quietSince = new Date(now.getTime() - QUIET_AFTER_PLAY_MS);
+    const isBusy = nearby.some(({ dueAt, outcome }) => !outcome || dueAt > quietSince);
+    return isBusy ? 'still-busy' : undefined;
+  }
 }

@@ -6,19 +6,23 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lt,
+  lte,
+  or,
   sql,
   type SQL,
 } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
-import type {
-  ListenerId,
-  Outcome,
-  Play,
-  PlayId,
-  PlayRepository,
-  ReplaceFrom,
+import {
+  ANOTHER_AZAN_AFTER_MS,
+  type ListenerId,
+  type Outcome,
+  type Play,
+  type PlayId,
+  type PlayRepository,
+  type ReplaceFrom,
 } from '@openazan/core';
 import type { Database } from './database.ts';
 import { plays, playSpeakers } from './schema.ts';
@@ -51,6 +55,9 @@ export class PostgresPlayRepository implements PlayRepository {
           ),
         );
       if (azans.length === 0) return;
+      await transaction
+        .delete(plays)
+        .where(or(...azans.map((azan) => isEarlierAzanInSlotOf(azan))));
       await transaction.insert(plays).values(azans.map(toRow)).onConflictDoNothing();
     });
   }
@@ -106,10 +113,10 @@ export class PostgresPlayRepository implements PlayRepository {
     return this.#updateIf(and(matches(id), isNull(plays.outcome)), { outcome });
   }
 
-  async removeAhead(listenerId: ListenerId, now: Date): Promise<void> {
+  async removeOpen(listenerId: ListenerId): Promise<void> {
     await this.#db
       .delete(plays)
-      .where(and(eq(plays.listenerId, listenerId), gt(plays.dueAt, now)));
+      .where(and(eq(plays.listenerId, listenerId), isNull(plays.outcome)));
   }
 
   async removeDueBefore(instant: Date): Promise<void> {
@@ -197,6 +204,12 @@ export class PostgresPlayRepository implements PlayRepository {
 
 function matches({ listenerId, slot }: PlayId): SQL | undefined {
   return and(eq(plays.listenerId, listenerId), eq(plays.slot, slot));
+}
+
+/** Matches a play that is over, and so much earlier that the new azan is another one. */
+function isEarlierAzanInSlotOf({ id, dueAt }: Play): SQL | undefined {
+  const latest = new Date(dueAt.getTime() - ANOTHER_AZAN_AFTER_MS);
+  return and(matches(id), isNotNull(plays.outcome), lte(plays.dueAt, latest));
 }
 
 function hasTimes(column: PgColumn, count: number): SQL {

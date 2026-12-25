@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PRAYERS } from '@openazan/times';
-import { startDelays } from '../../src/index.ts';
-import { LISTENER } from '../support/fixtures.ts';
+import { LISTENER, secondsLate } from '../support/fixtures.ts';
 import { createHousehold } from '../support/household.ts';
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -36,9 +35,9 @@ it.each([
   expect(house.alexa.heard).toHaveLength(closed.length * speakers.length);
 
   for (const play of closed) {
-    const delays = Object.values(startDelays(play));
+    const delays = Object.values(secondsLate(play));
     expect(delays).toHaveLength(speakers.length);
-    expect(Math.max(...delays)).toBeLessThan(60_000);
+    expect(Math.max(...delays)).toBeLessThan(60);
     expect(Math.min(...delays)).toBeGreaterThanOrEqual(0);
   }
   for (const { prayer, url } of house.alexa.heard) {

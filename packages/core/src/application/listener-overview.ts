@@ -1,17 +1,11 @@
-import {
-  calendarDateAt,
-  prayersAfter,
-  prayerTimesOn,
-  type PrayerTime,
-} from '@openazan/times';
 import type { Listener, ListenerId } from '../domain/listener.ts';
 import type { Play } from '../domain/play.ts';
+import { scheduleFor, type Schedule } from '../domain/schedule.ts';
 import { nextSetupStep, type SetupStep } from '../domain/setup.ts';
 import type { Speaker } from '../domain/speaker.ts';
-import { ruleFor } from '../domain/timing-policy.ts';
 import type { Ports } from './ports.ts';
 
-const HISTORY_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type HeardState = 'played' | 'missed';
 
@@ -24,61 +18,52 @@ export interface PastAzan {
 export interface ListenerOverview {
   readonly listener: Listener;
   readonly isLinked: boolean;
+  /** Missing once setup is finished. */
   readonly setupStep?: SetupStep;
   readonly speakers: readonly Speaker[];
   /** Missing until the listener has a city and an admin has published the timing. */
-  readonly times?: { readonly today: readonly PrayerTime[]; readonly next: PrayerTime };
+  readonly schedule?: Schedule;
   /** The last week, newest first. */
   readonly history: readonly PastAzan[];
 }
 
+type GetOverviewPorts = Pick<
+  Ports,
+  'clock' | 'listeners' | 'links' | 'speakers' | 'plays' | 'policies'
+>;
+
 /** Everything the listener's pages show, read in one go. */
 export class GetOverview {
-  readonly #ports: Pick<
-    Ports,
-    'clock' | 'listeners' | 'links' | 'speakers' | 'plays' | 'policies'
-  >;
+  readonly #ports: GetOverviewPorts;
 
-  constructor(
-    ports: Pick<
-      Ports,
-      'clock' | 'listeners' | 'links' | 'speakers' | 'plays' | 'policies'
-    >,
-  ) {
+  constructor(ports: GetOverviewPorts) {
     this.#ports = ports;
   }
 
   async run(id: ListenerId): Promise<ListenerOverview | undefined> {
-    const { clock, listeners, links, speakers: speakerRepository, plays } = this.#ports;
+    const { clock, listeners, links, policies, ...rest } = this.#ports;
     const now = clock.now();
-    const [listener, link, speakers, recent] = await Promise.all([
+    const weekAgo = new Date(now.getTime() - 7 * DAY_MS);
+    const inTwoDays = new Date(now.getTime() + 2 * DAY_MS);
+    const [listener, link, published, speakers, plays] = await Promise.all([
       listeners.find(id),
       links.find(id),
-      speakerRepository.list(id),
-      plays.listBetween(id, new Date(now.getTime() - HISTORY_MS), now),
+      policies.current(),
+      rest.speakers.list(id),
+      rest.plays.listBetween(id, weekAgo, inTwoDays),
     ]);
     if (!listener) return undefined;
 
     const setupStep = nextSetupStep(listener, link, speakers);
-    const times = await this.#times(listener, now);
+    const schedule = published && scheduleFor(listener, published.policy, plays, now);
     return {
       listener,
       isLinked: link !== undefined,
       speakers,
-      history: recent.flatMap((play) => pastAzan(play, speakers) ?? []).reverse(),
+      history: plays.flatMap((play) => pastAzan(play, speakers) ?? []).reverse(),
       ...(setupStep && { setupStep }),
-      ...(times && { times }),
+      ...(schedule && { schedule }),
     };
-  }
-
-  async #times({ city }: Listener, now: Date): Promise<ListenerOverview['times']> {
-    const published = await this.#ports.policies.current();
-    if (!city || !published) return undefined;
-
-    const rule = ruleFor(published.policy, city.country);
-    const [next] = prayersAfter(now, 1, city, rule);
-    if (!next) return undefined;
-    return { today: prayerTimesOn(calendarDateAt(now, city.timeZone), city, rule), next };
   }
 }
 

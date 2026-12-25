@@ -1,5 +1,5 @@
 import type { AdvancePlay } from './advance-play.ts';
-import { forEachAtMost } from './for-each-at-most.ts';
+import { createLimiter } from './limiter.ts';
 import type { Ports } from './ports.ts';
 
 /**
@@ -9,7 +9,7 @@ import type { Ports } from './ports.ts';
  */
 const LOOK_AHEAD_MS = 75_000;
 
-/** Enough for a whole city's Maghrib at once, without opening a connection for each home. */
+/** A whole city shares its Maghrib, so this keeps thousands of homes from acting at once. */
 const PLAYS_AT_ONCE = 200;
 
 /** Carries out every step that falls due in the next minute, at the moment it is due. */
@@ -29,20 +29,24 @@ export class RunDueAzans {
     const { clock, plays, monitor, logger } = this.#ports;
     const now = clock.now();
     const until = new Date(now.getTime() + LOOK_AHEAD_MS);
-    await monitor.beat(now);
+    await monitor.beat('sender', now);
 
     const open = await plays.findOpenDueBefore(until);
-    let failures = 0;
-    await forEachAtMost(PLAYS_AT_ONCE, open, async (id) => {
-      try {
-        await this.#advancePlay.run(id, until);
-      } catch (error) {
-        failures += 1;
-        logger.error('A play could not advance', error, { slot: id.slot });
-      }
-    });
+    const limit = createLimiter(PLAYS_AT_ONCE);
+    const results = await Promise.all(
+      open.map(async (id) => {
+        try {
+          await this.#advancePlay.run(id, until, limit);
+          return true;
+        } catch (error) {
+          logger.error('A play could not advance', error, { slot: id.slot });
+          return false;
+        }
+      }),
+    );
 
     // One listener's failure never stops another's azan, but the run must still count as failed.
+    const failures = results.filter((succeeded) => !succeeded).length;
     if (failures > 0) throw new Error(`${failures} of ${open.length} plays failed`);
   }
 }

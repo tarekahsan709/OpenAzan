@@ -75,6 +75,9 @@ describe('LoginWithAmazon', () => {
     const fetch = fakeFetch({ status: 400, body: { error: 'invalid_grant' } });
 
     await expect(createAmazon(fetch).refresh('old')).rejects.toThrow(AlexaUnlinkedError);
+    // A sign-in that took too long, or was sent twice, says nothing about Alexa.
+    const signIn = createAmazon(fetch).exchange('used', 'https://azan.example/return');
+    await expect(signIn).rejects.not.toThrow(AlexaUnlinkedError);
   });
 
   it('reports other failures by reason', async () => {

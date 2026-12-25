@@ -33,7 +33,7 @@ export const PRIVACY: Readonly<Record<Locale, LegalText>> = {
         paragraphs: [
           'Amazon, for signing in, for Alexa and for running part of the service. Amazon also has its own agreement with you.',
           'The companies that host this website and its database and send our emails. They handle data only on our instructions.',
-          'Open-Meteo, which looks up cities. It receives the name you type, but nothing about you.',
+          'Open-Meteo, which looks up cities. It receives the name you type, or the city your internet connection seems to come from, but nothing that says who you are.',
         ],
       },
       {
@@ -77,7 +77,7 @@ export const PRIVACY: Readonly<Record<Locale, LegalText>> = {
         paragraphs: [
           'أمازون، لتسجيل الدخول ولأليكسا ولتشغيل جزء من الخدمة، ولها اتفاق خاص بها معك.',
           'الشركات التي تستضيف هذا الموقع وقاعدة بياناته وترسل رسائلنا، ولا تتعامل مع البيانات إلا بتعليمات منا.',
-          'خدمة Open-Meteo التي تبحث عن المدن. يصلها الاسم الذي تكتبه، ولا يصلها شيء عنك.',
+          'خدمة Open-Meteo التي تبحث عن المدن. يصلها الاسم الذي تكتبه، أو المدينة التي يبدو أن اتصالك بالإنترنت يأتي منها، ولا يصلها ما يدل على هويتك.',
         ],
       },
       {

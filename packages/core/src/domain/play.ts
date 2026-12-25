@@ -24,6 +24,12 @@ const PATIENCE: Readonly<Record<PlayKind, Patience>> = {
   test: { trips: 1, giveUpAfter: 1 * MINUTE },
 };
 
+/**
+ * A listener who travels west can meet a prayer they have already heard today. It counts as
+ * another azan only if it comes this much later, and not after a small correction.
+ */
+export const ANOTHER_AZAN_AFTER_MS = 60 * MINUTE;
+
 /** How long to keep trying to clear a sensor that Alexa won't accept a report for. */
 const STOP_CLEARING_AFTER = 60 * MINUTE;
 
@@ -62,9 +68,13 @@ export type Step =
   | { readonly kind: 'clear-sensor'; readonly at: Date }
   | { readonly kind: 'close'; readonly at: Date; readonly outcome: Outcome };
 
-export function planAzan(listenerId: ListenerId, { prayer, date, at }: PrayerTime): Play {
-  const slot = `${toIsoDate(date)}/${prayer}`;
-  return { ...untouchedPlay({ listenerId, slot }, 'azan', at), prayer };
+export function planAzan(listenerId: ListenerId, time: PrayerTime): Play {
+  const id = { listenerId, slot: azanSlot(time) };
+  return { ...untouchedPlay(id, 'azan', time.at), prayer: time.prayer };
+}
+
+export function azanSlot({ prayer, date }: Pick<PrayerTime, 'prayer' | 'date'>): string {
+  return `${toIsoDate(date)}/${prayer}`;
 }
 
 export function planTest(listenerId: ListenerId, now: Date): Play {
@@ -106,7 +116,8 @@ export function nextStep(play: Play, now: Date): Step | undefined {
 }
 
 /**
- * The play a speaker should start when it opens the skill at `now`, if any.
+ * The play a speaker should start when it opens the skill at `now`, if any. `plays` are in
+ * order, and the latest one counts.
  *
  * A speaker that has already started a play doesn't get it again, so someone opening the
  * skill by voice just after an azan hears the next prayer time instead.
@@ -116,7 +127,7 @@ export function playToStart(
   deviceId: string,
   now: Date,
 ): Play | undefined {
-  return plays.find(
+  return plays.findLast(
     (play) =>
       play.trippedAt.length > 0 &&
       play.dueAt <= now &&
@@ -125,14 +136,9 @@ export function playToStart(
   );
 }
 
-/** How long after it was due each speaker started, in milliseconds. */
-export function startDelays(play: Play): Record<string, number> {
-  return Object.fromEntries(
-    Object.entries(play.startedAt).map(([deviceId, startedAt]) => [
-      deviceId,
-      startedAt.getTime() - play.dueAt.getTime(),
-    ]),
-  );
+/** Whether Alexa has accepted anything we sent. We note a clear only once it has. */
+export function hasReachedAlexa({ clearedAt }: Play): boolean {
+  return clearedAt.length > 0;
 }
 
 function after(instant: Date, milliseconds: number): Date {

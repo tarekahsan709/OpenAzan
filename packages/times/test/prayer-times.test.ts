@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   addDays,
   calendarDateAt,
-  NoPrayerTimeError,
   placeSchema,
   prayersAfter,
   prayerTimesOn,
@@ -105,11 +104,18 @@ describe('prayerTimesOn', () => {
     expect(movedFajr!.at.getTime() - fajr!.at.getTime()).toBe(-3 * 60_000);
   });
 
-  it('refuses a day on which the sun never sets', () => {
-    const midsummer = { year: 2026, month: 6, day: 21 };
+  it.each([
+    ['never sets', { year: 2026, month: 6, day: 21 }],
+    ['never rises', { year: 2026, month: 12, day: 21 }],
+  ])(
+    'follows the nearest latitude that has a day and a night when the sun %s',
+    (_, date) => {
+      const times = prayerTimesOn(date, TROMSO, RULE).map(({ at }) => at.getTime());
 
-    expect(() => prayerTimesOn(midsummer, TROMSO, RULE)).toThrow(NoPrayerTimeError);
-  });
+      expect(times).toHaveLength(5);
+      expect(times).toEqual([...times].sort((one, other) => one - other));
+    },
+  );
 });
 
 describe('prayersAfter', () => {

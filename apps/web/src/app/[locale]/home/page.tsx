@@ -49,7 +49,7 @@ export default async function HomePage({ searchParams }: { searchParams: SearchP
         <div className="grid content-start gap-12">
           <Section title={t('historyTitle')}>
             {history.length > 0 ? (
-              <WeekTable days={week} timeZone={city.timeZone} />
+              <WeekTable days={week} />
             ) : (
               <p className="text-soft-ink">{t('historyEmpty')}</p>
             )}
@@ -75,7 +75,7 @@ interface NextAzanProps {
 }
 
 async function NextAzan({
-  overview: { listener, times },
+  overview: { listener, schedule },
   today,
   isReady,
 }: NextAzanProps) {
@@ -83,7 +83,7 @@ async function NextAzan({
   const format = await getFormatter();
   const now = new Date();
   const { city } = listener;
-  if (!times || !city) {
+  if (!schedule || !city) {
     return (
       <div className="mx-auto w-full max-w-5xl px-5 pt-8">
         <h1 className="sr-only">{t('site.home')}</h1>
@@ -92,7 +92,7 @@ async function NextAzan({
     );
   }
 
-  const { next } = times;
+  const { next } = schedule;
   const time = format.dateTime(next.at, {
     timeZone: city.timeZone,
     hour: 'numeric',
@@ -111,7 +111,7 @@ async function NextAzan({
         </h1>
         <Countdown now={now.getTime()} target={next.at.getTime()} city={city.name} />
       </div>
-      <DaySky city={city} now={now} times={times.today} marks={toMarks(today)} />
+      <DaySky city={city} now={now} times={schedule.today} marks={toMarks(today)} />
     </>
   );
 }
