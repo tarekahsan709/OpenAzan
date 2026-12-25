@@ -4,28 +4,36 @@ const REAL_SERVICE = 'https://geocoding-api.open-meteo.com/v1/search';
 
 /** A few cities in Open-Meteo's own format, so that setup and the tests work offline. */
 const CITIES = [
-  city(
-    'London',
-    'لندن',
-    'England',
-    'United Kingdom',
-    'GB',
-    51.50853,
-    -0.12574,
-    'Europe/London',
-  ),
-  city('Cairo', 'القاهرة', 'Cairo', 'Egypt', 'EG', 30.06263, 31.24967, 'Africa/Cairo'),
-  city('Dhaka', 'داكا', 'Dhaka', 'Bangladesh', 'BD', 23.7104, 90.40744, 'Asia/Dhaka'),
-  city(
-    'Istanbul',
-    'إسطنبول',
-    'Istanbul',
-    'Türkiye',
-    'TR',
-    41.01384,
-    28.94966,
-    'Europe/Istanbul',
-  ),
+  {
+    name: 'London',
+    arabicName: 'لندن',
+    admin1: 'England',
+    country: 'United Kingdom',
+    country_code: 'GB',
+    latitude: 51.50853,
+    longitude: -0.12574,
+    timezone: 'Europe/London',
+  },
+  {
+    name: 'Cairo',
+    arabicName: 'القاهرة',
+    admin1: 'Cairo',
+    country: 'Egypt',
+    country_code: 'EG',
+    latitude: 30.06263,
+    longitude: 31.24967,
+    timezone: 'Africa/Cairo',
+  },
+  {
+    name: 'Istanbul',
+    arabicName: 'إسطنبول',
+    admin1: 'Istanbul',
+    country: 'Türkiye',
+    country_code: 'TR',
+    latitude: 41.01384,
+    longitude: 28.94966,
+    timezone: 'Europe/Istanbul',
+  },
 ];
 
 /** Stands in for Open-Meteo's city search, and asks the real one about any other city. */
@@ -48,26 +56,4 @@ export function createPretendCities(): Hono {
     return fetch(`${REAL_SERVICE}${search}`).catch(() => context.json({ results: [] }));
   });
   return app;
-}
-
-function city(
-  name: string,
-  arabicName: string,
-  admin1: string,
-  country: string,
-  countryCode: string,
-  latitude: number,
-  longitude: number,
-  timezone: string,
-) {
-  return {
-    name,
-    arabicName,
-    admin1,
-    country,
-    country_code: countryCode,
-    latitude,
-    longitude,
-    timezone,
-  };
 }

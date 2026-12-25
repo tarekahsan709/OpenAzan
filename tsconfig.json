@@ -20,6 +20,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages", "services", "infra", "skill-package", "tools", "*.ts"],
-  "exclude": ["**/node_modules", "**/cdk.out", "**/build"]
+  "include": ["packages", "services", "skill-package", "tools", "*.ts"],
+  "exclude": ["**/node_modules", "**/build"]
 }

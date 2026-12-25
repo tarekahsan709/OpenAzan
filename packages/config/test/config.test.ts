@@ -1,12 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import {
-  ConfigError,
-  readServiceConfig,
-  readWebsiteConfig,
-  SERVICE_VARIABLE_NAMES,
-} from '../src/index.ts';
+import { ConfigError, readServiceConfig, readWebsiteConfig } from '../src/index.ts';
 
 const EXAMPLE = parseEnv(
   readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8'),
@@ -15,6 +10,10 @@ const EXAMPLE = parseEnv(
 const OWN_SECRETS = {
   APP_SECRET: 'q'.repeat(32),
   ACCOUNT_LINKING_SECRET: 'w'.repeat(32),
+};
+const PUBLIC = {
+  APP_URL: 'https://azan.example',
+  AZAN_SERVICE_URL: 'https://alexa.azan.example',
 };
 
 describe('the settings', () => {
@@ -29,13 +28,9 @@ describe('the settings', () => {
     expect(config).not.toHaveProperty('routineLink');
   });
 
-  it('give the azan service only what it needs', () => {
-    const forService = Object.fromEntries(
-      SERVICE_VARIABLE_NAMES.map((name) => [name, EXAMPLE[name]]),
-    );
-
-    expect(readServiceConfig(forService).databaseUrl).toBe(EXAMPLE.DATABASE_URL);
-    expect(SERVICE_VARIABLE_NAMES).not.toContain('LOGIN_CLIENT_SECRET');
+  it('give each part only the secrets it needs', () => {
+    expect(readServiceConfig(EXAMPLE)).not.toHaveProperty('accountLinkingSecret');
+    expect(readWebsiteConfig(EXAMPLE)).not.toHaveProperty('gatewaySecret');
   });
 
   it('list every mistake at once, by name', () => {
@@ -61,33 +56,24 @@ describe('the settings', () => {
   });
 
   it('never allow a pretend Amazon, or plain HTTP, on a public address', () => {
-    const live = { ...EXAMPLE, ...OWN_SECRETS, APP_URL: 'https://azan.example' };
+    const live = { ...EXAMPLE, ...OWN_SECRETS, ...PUBLIC };
 
     expect(() => readWebsiteConfig(live)).toThrow('PRETEND_SERVICES_URL');
-    expect(readWebsiteConfig({ ...live, PRETEND_SERVICES_URL: '' }).appUrl).toBe(
-      'https://azan.example',
-    );
-    expect(() =>
-      readWebsiteConfig({
-        ...live,
-        APP_URL: 'http://azan.example',
-        PRETEND_SERVICES_URL: '',
-      }),
-    ).toThrow('https://');
+    const real = { ...live, PRETEND_SERVICES_URL: '' };
+    expect(readWebsiteConfig(real).appUrl).toBe('https://azan.example');
+    for (const name of ['APP_URL', 'AZAN_SERVICE_URL']) {
+      const plain = { ...real, [name]: 'http://azan.example' };
+      expect(() => readWebsiteConfig(plain)).toThrow(`${name} must start with https://`);
+    }
   });
 
-  it.each(['APP_SECRET', 'ACCOUNT_LINKING_SECRET'] as const)(
-    'never allow the example %s on a public address',
-    (name) => {
-      const live = {
-        ...EXAMPLE,
-        ...OWN_SECRETS,
-        [name]: EXAMPLE[name],
-        APP_URL: 'https://azan.example',
-        PRETEND_SERVICES_URL: '',
-      };
+  it.each([
+    ['APP_SECRET', readWebsiteConfig],
+    ['ACCOUNT_LINKING_SECRET', readWebsiteConfig],
+    ['ALEXA_GATEWAY_SECRET', readServiceConfig],
+  ] as const)('never allow the example %s on a public address', (name, read) => {
+    const live = { ...EXAMPLE, ...OWN_SECRETS, ...PUBLIC, PRETEND_SERVICES_URL: '' };
 
-      expect(() => readWebsiteConfig(live)).toThrow(name);
-    },
-  );
+    expect(() => read({ ...live, [name]: EXAMPLE[name] })).toThrow(name);
+  });
 });

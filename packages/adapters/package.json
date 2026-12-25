@@ -9,7 +9,6 @@
     "./email": "./src/email/index.ts",
     "./places": "./src/places/index.ts",
     "./postgres": "./src/postgres/index.ts",
-    "./storage": "./src/storage/index.ts",
     "./system": "./src/system/index.ts",
     "./testing": "./test/support/postgres.ts"
   },
@@ -18,8 +17,6 @@
     "db:migrate": "node --env-file-if-exists=../../.env src/postgres/migrate.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1197.0",
-    "@aws-sdk/s3-request-presigner": "^3.1197.0",
     "@openazan/core": "workspace:*",
     "@openazan/times": "workspace:*",
     "drizzle-orm": "^0.45.4",

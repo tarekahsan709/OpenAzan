@@ -1,11 +1,13 @@
-import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import {
   APIError,
   type CollectionAfterChangeHook,
   type CollectionBeforeDeleteHook,
+  type CollectionBeforeOperationHook,
   type CollectionBeforeValidateHook,
   type CollectionConfig,
 } from 'payload';
+import { config } from '@/server/website.ts';
 import { isAdmin } from '../access.ts';
 import type { Recording } from '../payload-types.ts';
 import { changedByField, noteWhoChanged } from '../publishing/changed-by.ts';
@@ -27,6 +29,7 @@ export const Recordings: CollectionConfig = {
   },
   access: { create: isAdmin, read: isAdmin, update: isAdmin, delete: isAdmin },
   upload: {
+    staticDir: config.recordingsFolder,
     // The one format every Echo plays.
     mimeTypes: ['audio/mpeg'],
     hideRemoveFile: true,
@@ -35,6 +38,7 @@ export const Recordings: CollectionConfig = {
     pasteURL: false,
   },
   hooks: {
+    beforeOperation: [renameFile],
     beforeValidate: [checkFile],
     beforeChange: [noteWhoChanged],
     afterChange: [publishAgainIfOnAir],
@@ -73,17 +77,18 @@ export const Recordings: CollectionConfig = {
   ],
 };
 
+/** Gives every file a name that works in any web address, whatever it was called before. */
+function renameFile({ req }: Parameters<CollectionBeforeOperationHook>[0]): void {
+  if (req.file) req.file.name = `${randomUUID()}.mp3`;
+}
+
 async function checkFile({
   data = {},
   req,
 }: Parameters<CollectionBeforeValidateHook<Recording>>[0]): Promise<Partial<Recording>> {
   if (!req.file) return data;
-  // A file sent straight to storage is on disk by now. A smaller one is still in memory.
-  const { data: bytes, tempFilePath } = req.file;
   try {
-    const { length } = await inspectRecording(
-      tempFilePath ? await readFile(tempFilePath) : bytes,
-    );
+    const { length } = await inspectRecording(req.file.data);
     return { ...data, length };
   } catch (error) {
     if (!(error instanceof UnsuitableRecordingError)) throw error;

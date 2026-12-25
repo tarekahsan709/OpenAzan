@@ -9,8 +9,8 @@
     "render": "node --env-file-if-exists=../.env src/render.ts"
   },
   "dependencies": {
+    "@openazan/adapters": "workspace:*",
     "@openazan/config": "workspace:*",
-    "@openazan/core": "workspace:*",
-    "zod": "^4.6.7"
+    "@openazan/core": "workspace:*"
   }
 }

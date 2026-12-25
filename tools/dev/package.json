@@ -2,15 +2,14 @@
   "name": "@openazan/dev",
   "version": "0.1.0",
   "private": true,
-  "description": "Everything the app needs on your own computer: a database, storage, email and a pretend Amazon.",
+  "description": "Everything the app needs on your own computer: a database, email and a pretend Amazon.",
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=../../.env src/main.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.2.0",
-    "@openazan/azan-service": "workspace:*",
-    "@openazan/composition": "workspace:*",
+    "@openazan/adapters": "workspace:*",
     "@openazan/config": "workspace:*",
     "embedded-postgres": "18.7.0-beta.19",
     "hono": "^5.0.5",

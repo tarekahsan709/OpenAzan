@@ -1,5 +1,4 @@
 pnpm-lock.yaml
-cdk.out
 build
 docs/PLAN.md
 apps/web/src/admin/migrations

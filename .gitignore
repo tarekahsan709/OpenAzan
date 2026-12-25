@@ -1,6 +1,4 @@
 node_modules/
-cdk.out/
-cdk-outputs.json
 skill-package/build/
 coverage/
 *.log

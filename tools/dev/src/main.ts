@@ -1,79 +1,68 @@
-import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
-import { composeService, type Service } from '@openazan/composition';
-import { readWebsiteConfig, type WebsiteConfig } from '@openazan/config';
-import { startClock } from './clock.ts';
+import { readServiceConfig, readWebsiteConfig } from '@openazan/config';
 import { startMailbox } from './mailbox.ts';
 import { startPostgres } from './postgres.ts';
 import { createPretendAmazon } from './pretend-amazon/create-pretend-amazon.ts';
 import { createPretendCities } from './pretend-cities.ts';
-import { startStorage } from './storage.ts';
+import { ROOT, runScript, startScript } from './processes.ts';
 
-interface Running {
-  stop(): unknown;
-}
+const MAILBOX_PORT = 1080;
 
-const root = fileURLToPath(new URL('../../../', import.meta.url));
-const dataFolder = process.env.DEV_DATA_FOLDER ?? `${root}.dev`;
-const mailboxPort = 1080;
+const dataFolder = process.env.DEV_DATA_FOLDER ?? `${ROOT}.dev`;
+const recordingsFolder = `${dataFolder}/recordings`;
 
 /** Everything that has started so far, in order. */
-const running: Running[] = [];
+const running: { stop(): unknown }[] = [];
 let isStopping = false;
 
 /**
- * `pnpm dev` runs this. It starts everything the app needs, then the website itself.
- * Pass `start` to serve the production build instead, as the browser tests do.
+ * `pnpm dev` runs this. It starts everything OpenAzan needs, then the azan service and the
+ * website. Pass `start` to serve the production build, as the browser tests do.
  */
-async function start(websiteCommand: 'dev' | 'start'): Promise<void> {
-  const config = readWebsiteConfig(process.env);
-  if (!config.pretendServicesUrl) {
+async function start(script: 'dev' | 'start'): Promise<void> {
+  const website = readWebsiteConfig(process.env);
+  if (!website.pretendServicesUrl) {
     throw new Error('Set PRETEND_SERVICES_URL in .env, as .env.example does');
   }
 
-  await mkdir(dataFolder, { recursive: true });
-  running.push(await startPostgres(config.databaseUrl, dataFolder));
-  running.push(startStorage(config.storage.endpoint, dataFolder));
-  running.push(startMailbox(config.email.smtpUrl, mailboxPort));
-  await runToEnd('pnpm', ['db:migrate']);
-
-  const service = composeService(config);
-  running.push({ stop: service.close });
-  running.push(startPretendServices(config.pretendServicesUrl, service, config));
-  running.push(startClock(service));
-
-  const website = spawn('pnpm', ['--filter', '@openazan/web', 'run', websiteCommand], {
-    cwd: root,
-    stdio: 'inherit',
-  });
-  website.once('exit', () => void stopEverything());
-  running.push({ stop: () => website.kill() });
+  await mkdir(recordingsFolder, { recursive: true });
+  running.push(await startPostgres(website.databaseUrl, dataFolder));
+  running.push(startMailbox(website.email.smtpUrl, MAILBOX_PORT));
+  running.push(startPretendServices(website.pretendServicesUrl));
+  await runScript('db:migrate');
+  startOpenAzan(script, new URL(website.azanServiceUrl).port);
 
   console.log(`
-  Website         ${config.appUrl}
-  Admin panel     ${config.appUrl}/admin
-  Emails          http://localhost:${mailboxPort}
-  Pretend Echos   ${config.pretendServicesUrl}
+  Website         ${website.appUrl}
+  Admin panel     ${website.appUrl}/admin
+  Emails          http://localhost:${MAILBOX_PORT}
+  Pretend Echos   ${website.pretendServicesUrl}
 `);
 }
 
-function startPretendServices(
-  url: string,
-  service: Service,
-  config: WebsiteConfig,
-): Running {
+function startPretendServices(url: string) {
   const app = new Hono()
-    .route('/', createPretendAmazon(service, config))
+    .route(
+      '/',
+      createPretendAmazon({
+        ...readWebsiteConfig(process.env),
+        ...readServiceConfig(process.env),
+      }),
+    )
     .route('/', createPretendCities());
-  const server = serve({
-    fetch: app.fetch,
-    hostname: 'localhost',
-    port: Number(new URL(url).port),
-  });
+  const port = Number(new URL(url).port);
+  const server = serve({ fetch: app.fetch, hostname: 'localhost', port });
   return { stop: () => server.close() };
+}
+
+function startOpenAzan(script: 'dev' | 'start', servicePort: string): void {
+  const settings = { RECORDINGS_FOLDER: recordingsFolder };
+  const onExit = () => void stopEverything();
+  const forService = { ...settings, HOST: 'localhost', PORT: servicePort };
+  running.push(startScript('@openazan/azan-service', script, forService, onExit));
+  running.push(startScript('@openazan/web', script, settings, onExit));
 }
 
 /** Stops the last thing first, because each may still need what started before it. */
@@ -82,15 +71,6 @@ async function stopEverything(exitCode = 0): Promise<void> {
   isStopping = true;
   for (const item of running.reverse()) await item.stop();
   process.exit(exitCode);
-}
-
-function runToEnd(command: string, parameters: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    spawn(command, parameters, { cwd: root, stdio: 'inherit' }).once('exit', (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`${command} ${parameters.join(' ')} failed`));
-    });
-  });
 }
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

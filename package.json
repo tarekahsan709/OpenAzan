@@ -19,10 +19,7 @@
     "test:browser": "pnpm --filter @openazan/web test:browser",
     "generate": "pnpm --filter @openazan/adapters db:generate && pnpm --filter @openazan/web run generate",
     "config:check": "pnpm --filter @openazan/config run check",
-    "config:push": "pnpm --filter @openazan/infra run push-config",
-    "db:migrate": "pnpm --filter @openazan/adapters db:migrate && pnpm --filter @openazan/web db:migrate",
-    "synth": "pnpm --filter @openazan/infra synth",
-    "deploy:aws": "pnpm --filter @openazan/infra run deploy",
+    "db:migrate": "./tools/migrate.sh",
     "skill:render": "pnpm --filter @openazan/skill-package render"
   },
   "devDependencies": {

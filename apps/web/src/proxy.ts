@@ -28,5 +28,5 @@ function guardAdminPanel(request: NextRequest): NextResponse {
 
 export const config = {
   // Every page, but no API route, sign-in step or file.
-  matcher: ['/((?!api/|auth/|oauth/|_next/|_vercel/|.*\\..*).*)'],
+  matcher: ['/((?!api/|auth/|oauth/|_next/|.*\\..*).*)'],
 };

@@ -1,3 +1,0 @@
-{
-  "app": "node --env-file-if-exists=../.env bin/openazan.ts"
-}

@@ -11,12 +11,10 @@ const LOCALES: Readonly<Record<AlexaRegion, readonly string[]>> = {
   FE: ['en-AU'],
 };
 
-export interface SkillEndpoints {
+/** Our gateway on AWS in one region. It serves both halves of the skill. */
+export interface Gateway {
   readonly region: AlexaRegion;
-  /** Answers voice and playback requests. */
-  readonly skillFunctionArn: string;
-  /** Answers account linking and describes the sensor. */
-  readonly smartHomeFunctionArn: string;
+  readonly arn: string;
 }
 
 /** How the skill store shows the skill. */
@@ -38,8 +36,8 @@ function listing(appUrl: string) {
   };
 }
 
-export function localesOf(endpoints: readonly SkillEndpoints[]): string[] {
-  return endpoints.flatMap(({ region }) => LOCALES[region]);
+export function localesOf(gateways: readonly Gateway[]): string[] {
+  return gateways.flatMap(({ region }) => LOCALES[region]);
 }
 
 /**
@@ -48,20 +46,12 @@ export function localesOf(endpoints: readonly SkillEndpoints[]): string[] {
  *
  * It leaves out the privacy and export questions, which Amazon asks each publisher to answer.
  *
- * @param endpoints one for each region. The first also answers from anywhere else.
+ * @param gateways one for each region. The first also answers from anywhere else.
  */
-export function buildManifest(endpoints: readonly SkillEndpoints[], appUrl: string) {
-  const [first] = endpoints;
-  if (!first) throw new Error('A skill needs functions in at least one region');
-
-  const api = (arnOf: (endpoint: SkillEndpoints) => string) => ({
-    endpoint: { uri: arnOf(first) },
-    regions: Object.fromEntries(
-      endpoints.map((entry) => [entry.region, { endpoint: { uri: arnOf(entry) } }]),
-    ),
-  });
+export function buildManifest(gateways: readonly Gateway[], appUrl: string) {
   const forEachLocale = <Value>(value: Value) =>
-    Object.fromEntries(localesOf(endpoints).map((locale) => [locale, value]));
+    Object.fromEntries(localesOf(gateways).map((locale) => [locale, value]));
+  const endpoints = endpointsOf(gateways);
 
   return {
     manifest: {
@@ -80,17 +70,22 @@ export function buildManifest(endpoints: readonly SkillEndpoints[], appUrl: stri
         }),
       },
       apis: {
-        custom: {
-          ...api(({ skillFunctionArn }) => skillFunctionArn),
-          interfaces: [{ type: 'AUDIO_PLAYER' }],
-        },
-        smartHome: {
-          ...api(({ smartHomeFunctionArn }) => smartHomeFunctionArn),
-          protocolVersion: '3',
-        },
+        custom: { ...endpoints, interfaces: [{ type: 'AUDIO_PLAYER' }] },
+        smartHome: { ...endpoints, protocolVersion: '3' },
       },
       permissions: [{ name: 'alexa::async_event:write' }],
     },
+  };
+}
+
+function endpointsOf(gateways: readonly Gateway[]) {
+  const [first] = gateways;
+  if (!first) throw new Error('A skill needs a gateway in at least one region');
+  return {
+    endpoint: { uri: first.arn },
+    regions: Object.fromEntries(
+      gateways.map(({ region, arn }) => [region, { endpoint: { uri: arn } }]),
+    ),
   };
 }
 

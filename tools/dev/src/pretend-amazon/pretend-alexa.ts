@@ -1,62 +1,38 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { RequestEnvelope, ResponseEnvelope } from 'ask-sdk-model';
-import { answerSkill, answerSmartHome } from '@openazan/azan-service/handlers';
-import type { Service } from '@openazan/composition';
-import { ACCOUNT_LINKING_CLIENT_ID, type WebsiteConfig } from '@openazan/config';
-import { z } from 'zod';
+import type { interfaces, ResponseEnvelope } from 'ask-sdk-model';
+import type { ServiceConfig, WebsiteConfig } from '@openazan/config';
+import { fetchAccountToken } from './account-token.ts';
 import type { PretendAccounts, PretendCustomer, PretendEcho } from './accounts.ts';
+import { askAzanService } from './gateway.ts';
 
 const ROUTINE_DELAY_MS = 1500;
 const BUFFERING_MS = 800;
 
-const tokenResponse = z.object({ access_token: z.string() });
+type AudioItem = interfaces.audioplayer.AudioItem;
 
 /** Alexa itself: it links accounts, runs routines and drives the pretend Echos. */
 export class PretendAlexa {
-  readonly #service: Service;
-  readonly #config: WebsiteConfig;
+  readonly #config: WebsiteConfig & ServiceConfig;
   readonly #accounts: PretendAccounts;
 
-  constructor(service: Service, config: WebsiteConfig, accounts: PretendAccounts) {
-    this.#service = service;
+  constructor(config: WebsiteConfig & ServiceConfig, accounts: PretendAccounts) {
     this.#config = config;
     this.#accounts = accounts;
   }
 
   /** Swaps our code for our token, then lets our skill send events for this customer. */
   async linkAccount(customer: PretendCustomer, code: string, redirectUri: string) {
-    const { appUrl, accountLinkingSecret, alexa } = this.#config;
-    const [region = 'EU'] = alexa.regions;
-    const credentials = `${ACCOUNT_LINKING_CLIENT_ID}:${accountLinkingSecret}`;
-    const response = await fetch(`${appUrl}/oauth/token`, {
-      method: 'POST',
-      headers: { authorization: `Basic ${Buffer.from(credentials).toString('base64')}` },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code,
-        redirect_uri: redirectUri,
-        client_id: ACCOUNT_LINKING_CLIENT_ID,
-      }),
-    });
-    if (!response.ok) {
-      throw new Error(`Our token endpoint answered ${response.status}`);
-    }
-
-    const { access_token: accountToken } = tokenResponse.parse(await response.json());
-    customer.accountToken = accountToken;
-    await answerSmartHome(
-      this.#service,
-      {
-        directive: {
-          header: { namespace: 'Alexa.Authorization', name: 'AcceptGrant' },
-          payload: {
-            grant: { code: this.#accounts.issueCode(customer) },
-            grantee: { token: accountToken },
-          },
+    const token = await fetchAccountToken(this.#config, code, redirectUri);
+    customer.accountToken = token;
+    await askAzanService(this.#config, {
+      directive: {
+        header: { namespace: 'Alexa.Authorization', name: 'AcceptGrant' },
+        payload: {
+          grant: { code: this.#accounts.issueCode(customer) },
+          grantee: { token },
         },
       },
-      region,
-    );
+    });
     customer.history.unshift('Turned the skill on and found the sensor "Prayer time"');
   }
 
@@ -71,7 +47,7 @@ export class PretendAlexa {
     customer.isSensorMoving = isMoving;
     if (!startsMoving || !customer.hasRoutine) return;
     for (const echo of customer.echos.filter(({ isPluggedIn }) => isPluggedIn)) {
-      void this.#runRoutine(customer, echo).catch((error: unknown) => {
+      this.#runRoutine(customer, echo).catch((error: unknown) => {
         console.error('A pretend Echo failed', error);
       });
     }
@@ -83,45 +59,42 @@ export class PretendAlexa {
     const directive = response.directives?.find(
       ({ type }) => type === 'AudioPlayer.Play',
     );
-    if (directive?.type !== 'AudioPlayer.Play') {
-      customer.history.unshift(
-        `${echo.room} said: ${JSON.stringify(response.outputSpeech)}`,
-      );
-      return;
+    if (directive?.type === 'AudioPlayer.Play' && directive.audioItem) {
+      await this.#play(customer, echo, directive.audioItem);
+    } else {
+      const speech = JSON.stringify(response.outputSpeech);
+      customer.history.unshift(`${echo.room} said: ${speech}`);
     }
+  }
 
-    const { url, token } = directive.audioItem?.stream ?? {};
-    const recording = await fetch(url ?? '');
+  async #play(customer: PretendCustomer, echo: PretendEcho, item: AudioItem) {
+    const { url = '', token } = item.stream ?? {};
+    const recording = await fetch(url, { headers: { range: 'bytes=0-' } });
     if (!recording.ok) throw new Error(`The recording answered ${recording.status}`);
     await sleep(BUFFERING_MS);
     await this.#ask(customer, echo, { type: 'AudioPlayer.PlaybackStarted', token });
     const time = new Date().toLocaleTimeString();
-    customer.history.unshift(
-      `${echo.room} played "${directive.audioItem?.metadata?.title ?? ''}" at ${time}`,
-    );
+    const title = item.metadata?.title ?? '';
+    customer.history.unshift(`${echo.room} played "${title}" at ${time}`);
   }
 
-  #ask(customer: PretendCustomer, echo: PretendEcho, request: object) {
-    const { skillId } = this.#config.alexa;
-    const envelope = {
+  async #ask(
+    { userId, accountToken }: PretendCustomer,
+    echo: PretendEcho,
+    request: object,
+  ) {
+    const answer = await askAzanService(this.#config, {
       version: '1.0',
       context: {
         System: {
-          application: { applicationId: skillId },
-          user: {
-            userId: customer.userId,
-            ...(customer.accountToken && { accessToken: customer.accountToken }),
-          },
+          application: { applicationId: this.#config.alexa.skillId },
+          user: { userId, ...(accountToken && { accessToken: accountToken }) },
           device: { deviceId: echo.deviceId, supportedInterfaces: { AudioPlayer: {} } },
           apiEndpoint: '',
         },
       },
       request: { requestId: 'r', timestamp: '', locale: 'en-GB', ...request },
-    } as unknown as RequestEnvelope;
-    return answerSkill(
-      this.#service,
-      envelope,
-      this.#config,
-    ) as Promise<ResponseEnvelope>;
+    });
+    return answer as ResponseEnvelope;
   }
 }

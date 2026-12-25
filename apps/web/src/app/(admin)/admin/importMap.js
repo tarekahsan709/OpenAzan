@@ -6,7 +6,6 @@ import { BrandIcon as BrandIcon_44ade43390e6fec2f1c71e768f70015c } from '@/admin
 import { BrandLogo as BrandLogo_44ade43390e6fec2f1c71e768f70015c } from '@/admin/branding/brand.tsx'
 import { ListenersNavLink as ListenersNavLink_2f458be566b65724791b402316da4452 } from '@/admin/listeners/nav-link.tsx'
 import { ServiceHealth as ServiceHealth_88514d667c6c4e2c4b78fb2a60ea0776 } from '@/admin/dashboard/service-health.tsx'
-import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 import { TOTPProvider as TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { TOTPSetup as TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { TOTPVerify as TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
@@ -23,7 +22,6 @@ export const importMap = {
   "@/admin/branding/brand.tsx#BrandLogo": BrandLogo_44ade43390e6fec2f1c71e768f70015c,
   "@/admin/listeners/nav-link.tsx#ListenersNavLink": ListenersNavLink_2f458be566b65724791b402316da4452,
   "@/admin/dashboard/service-health.tsx#ServiceHealth": ServiceHealth_88514d667c6c4e2c4b78fb2a60ea0776,
-  "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24,
   "payload-totp/rsc#TOTPProvider": TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512,
   "payload-totp/rsc#TOTPSetup": TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512,
   "payload-totp/rsc#TOTPVerify": TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512,

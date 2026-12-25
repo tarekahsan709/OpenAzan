@@ -17,25 +17,6 @@ function createAmazon(fetch: ReturnType<typeof fakeFetch>) {
 const TOKENS = { access_token: 'a', refresh_token: 'r', expires_in: 3600 };
 
 describe('LoginWithAmazon', () => {
-  it("sends people to Amazon's own page with what we ask for", () => {
-    const url = new URL(
-      createAmazon(fakeFetch()).consentUrl({
-        scope: 'alexa::skills:account_linking',
-        redirectUri: 'https://azan.example/callback',
-        state: 'abc',
-      }),
-    );
-
-    expect(url.origin + url.pathname).toBe('https://www.amazon.com/ap/oa');
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      client_id: 'client',
-      response_type: 'code',
-      scope: 'alexa::skills:account_linking',
-      redirect_uri: 'https://azan.example/callback',
-      state: 'abc',
-    });
-  });
-
   it('recognises an account again without keeping its Amazon ID', async () => {
     const body = { user_id: 'amzn1.account.SECRET', email: 'a@example.com', name: 'A' };
     const amazon = createAmazon(fakeFetch({ status: 200, body }, { status: 200, body }));

@@ -36,12 +36,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "_objectkey": {
-          "name": "_objectkey",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -2494,6 +2488,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "0d2fcd82-d772-4cca-a029-792984cc64ea",
+  "id": "b9b5ca08-4f6d-493b-94ef-d7764e65c15f",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

@@ -15,10 +15,13 @@ const alexaRegions = text.transform((list, context): readonly AlexaRegion[] => {
   return z.NEVER;
 });
 
-/** What the azan service on AWS needs. `.env.example` explains where each value comes from. */
-export const serviceVariables = z.object({
+const secret = z.string().min(32, 'Use at least 32 random characters');
+
+/** What every part needs. `.env.example` explains where each value comes from. */
+const sharedVariables = z.object({
   APP_URL: webAddress,
-  APP_SECRET: z.string().min(32, 'Use at least 32 random characters'),
+  AZAN_SERVICE_URL: webAddress,
+  APP_SECRET: secret,
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 
   ALEXA_SKILL_ID: z.string().startsWith('amzn1.ask.skill.'),
@@ -26,11 +29,8 @@ export const serviceVariables = z.object({
   ALEXA_CLIENT_SECRET: text,
   ALEXA_REGIONS: alexaRegions,
 
-  STORAGE_ENDPOINT: webAddress,
-  STORAGE_REGION: text.default('auto'),
-  STORAGE_BUCKET: text,
-  STORAGE_ACCESS_KEY_ID: text,
-  STORAGE_SECRET_ACCESS_KEY: text,
+  /** The compose file mounts a volume here. `pnpm dev` uses a folder of its own. */
+  RECORDINGS_FOLDER: text.default('/data/recordings'),
 
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),
   EMAIL_FROM: text,
@@ -38,11 +38,16 @@ export const serviceVariables = z.object({
   PRETEND_SERVICES_URL: webAddress.optional(),
 });
 
-/** What the website needs: everything above, and what only people's browsers bring up. */
-export const websiteVariables = serviceVariables.extend({
+/** What the azan service needs on top: how Alexa's messages prove where they come from. */
+export const serviceVariables = sharedVariables.extend({
+  ALEXA_GATEWAY_SECRET: secret,
+});
+
+/** What the website needs on top: everything that only people's browsers bring up. */
+export const websiteVariables = sharedVariables.extend({
   ALEXA_SKILL_STAGE: z.enum(['development', 'live']),
   ALEXA_VENDOR_ID: text,
-  ACCOUNT_LINKING_SECRET: z.string().min(32, 'Use at least 32 random characters'),
+  ACCOUNT_LINKING_SECRET: secret,
   ROUTINE_LINK: webAddress.optional(),
 
   LOGIN_CLIENT_ID: text,
@@ -53,7 +58,6 @@ export const websiteVariables = serviceVariables.extend({
   CONTACT_EMAIL: z.email(),
 });
 
+export type SharedVariables = z.output<typeof sharedVariables>;
 export type ServiceVariables = z.output<typeof serviceVariables>;
 export type WebsiteVariables = z.output<typeof websiteVariables>;
-
-export const SERVICE_VARIABLE_NAMES = Object.keys(serviceVariables.shape);

@@ -12,7 +12,6 @@ import { SpeakerNameForm } from '@/listener/speakers/speaker-list.tsx';
 import { TestPanel } from '@/listener/test/test-panel.tsx';
 import { TextLink } from '@/listener/ui/text-link.tsx';
 import { requireOverview } from '@/server/current-listener.ts';
-import { guessCityName } from '@/server/guess-city-name.ts';
 import { readParam, type SearchParams } from '@/server/search-params.ts';
 
 interface SetupPageProps {
@@ -55,8 +54,7 @@ const STEPS: Readonly<
 };
 
 async function CityStep({ searchParams }: SetupPageProps) {
-  const query = (await readParam(searchParams, 'q')) ?? (await guessCityName());
-  return <CityPicker query={query} page="/setup" />;
+  return <CityPicker query={(await readParam(searchParams, 'q')) ?? ''} page="/setup" />;
 }
 
 async function LinkStep({ searchParams }: SetupPageProps) {

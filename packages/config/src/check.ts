@@ -1,7 +1,8 @@
-import { ConfigError, readWebsiteConfig } from './config.ts';
+import { ConfigError, readServiceConfig, readWebsiteConfig } from './config.ts';
 
 /** Run by `pnpm config:check`, with the variables from `.env` if there is one. */
 try {
+  readServiceConfig(process.env);
   const { appUrl, alexa } = readWebsiteConfig(process.env);
   console.log(
     `Every setting is in order for ${appUrl}, serving ${alexa.regions.join(', ')}.`,

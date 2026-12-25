@@ -146,7 +146,6 @@ export interface Recording {
    */
   length?: string | null;
   changedBy?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -286,7 +285,6 @@ export interface RecordingsSelect<T extends boolean = true> {
   rights?: T;
   length?: T;
   changedBy?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;

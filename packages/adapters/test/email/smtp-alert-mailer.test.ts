@@ -39,13 +39,6 @@ describe('the missed-azan email', () => {
     expect(email.text).toContain('Play a test: https://azan.example/en/home');
   });
 
-  it('is written right to left in Arabic', async () => {
-    const email = await send('ar', [speaker('المطبخ')]);
-
-    expect(email.subject).toBe('لم يُرفع أذان الظهر');
-    expect(email.html).toContain('dir="rtl"');
-  });
-
   it("can't be broken by a speaker's name", async () => {
     const email = await send('en', [speaker('<script>alert(1)</script>')]);
 

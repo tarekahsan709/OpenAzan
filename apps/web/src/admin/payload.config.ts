@@ -1,13 +1,10 @@
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer';
-import { postgresAdapter, type PostgresAdapter } from '@payloadcms/db-postgres';
-import { attachDatabasePool } from '@vercel/functions';
-import { s3Storage } from '@payloadcms/storage-s3';
+import { postgresAdapter } from '@payloadcms/db-postgres';
 import { buildConfig } from 'payload';
 import { payloadTotp } from 'payload-totp';
 import sharp from 'sharp';
 import { deriveKey } from '@openazan/adapters/system';
 import { config } from '@/server/website.ts';
-import { isSignedIn } from './access.ts';
 import { Admins } from './collections/admins.ts';
 import { Recordings } from './collections/recordings.ts';
 import { Azan } from './globals/azan.ts';
@@ -15,7 +12,7 @@ import { Timing } from './globals/timing.ts';
 import { inviteFirstOwner } from './invitations/invite-first-owner.ts';
 
 const folder = import.meta.dirname;
-const { appUrl, appSecret, databaseUrl, storage, email } = config;
+const { appUrl, appSecret, databaseUrl, email } = config;
 const [, senderName = 'OpenAzan', senderAddress = email.from] =
   /^(.*?)\s*<(.+)>$/.exec(email.from) ?? [];
 
@@ -67,27 +64,8 @@ export default buildConfig({
     transportOptions: { url: email.smtpUrl },
     skipVerify: true,
   }),
-  onInit: async (payload) => {
-    // The panel's own connections need the same care as those in server/website.ts.
-    attachDatabasePool((payload.db as unknown as PostgresAdapter).pool);
-    await inviteFirstOwner(payload);
-  },
+  onInit: inviteFirstOwner,
   plugins: [
-    s3Storage({
-      bucket: storage.bucket,
-      collections: { recordings: { signedDownloads: { expiresIn: 15 * 60 } } },
-      // Vercel refuses request bodies over 4.5 MB, so browsers send files straight to storage.
-      clientUploads: { access: ({ req }) => isSignedIn(req) },
-      config: {
-        endpoint: storage.endpoint,
-        region: storage.region,
-        credentials: {
-          accessKeyId: storage.accessKeyId,
-          secretAccessKey: storage.secretAccessKey,
-        },
-        forcePathStyle: true,
-      },
-    }),
     // This one has to come last, because it wraps the access rules of everything before it.
     payloadTotp({ collection: 'admins', forceSetup: true, totp: { issuer: 'OpenAzan' } }),
   ],
