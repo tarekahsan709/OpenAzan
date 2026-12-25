@@ -111,7 +111,7 @@ Payload is the best base because its admin panel already covers most of the admi
 Every azan is planned ahead as a stored record, so a restart can’t lose it and every miss is visible. The goal is to start within one minute of the prayer time.
 
 1. The planner keeps the next two days planned for every listener, with times stored in UTC. It runs each night, and again as soon as someone signs up or changes city.
-2. Each minute, the sender picks up plays that are due and reports motion `DETECTED` to Alexa.
+2. The sender runs every minute, looks 75 seconds ahead and waits for the exact prayer time. It then reports motion `DETECTED` to Alexa. AWS only promises to start a job [at some point within its minute](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html), so waiting is what keeps the azan on time.
 3. It reports `NOT_DETECTED` afterwards. Amazon asks for [at least 30 seconds](https://developer.amazon.com/en-US/docs/alexa/device-apis/alexa-motionsensor.html) between the two.
 4. The routine opens the skill, which starts the right recording at once. If someone opens the skill at any other time, it says when the next prayer is.
 5. When Alexa sends `PlaybackStarted`, the play is marked as played for that Echo.
@@ -153,11 +153,13 @@ Prove playback on a real Echo first. Phase 1 settles the three biggest unknowns:
 
 | Phase | Build | Done when |
 | --- | --- | --- |
-| 1. Proof | One skill on AWS, one virtual sensor, one recording, and a test of the routine link | All five azans start within one minute for 7 days, on one Echo with Alexa+ and one without |
+| 1. Proof | One skill on AWS, one virtual sensor, one recording, and a test of the routine link | All five azans start within one minute for 7 days, on one Echo with Alexa+ and one without. Alexa+ covers a whole account, so this takes two Amazon accounts |
 | 2. Admin | Payload setup, recordings, timing page with preview, planner | A method change shows up from the next Fajr, and times match published timetables for 10 cities, including far-north ones and days when the clocks change |
 | 3. Listener | Sign-in and consent, city, Alexa linking, routine, a test the Echo confirms, speaker naming | Five people who have never seen it finish setup without help |
 | 4. Trust | Play history, retry, email alerts, health page, outside monitor | Unplugging an Echo alerts the listener within five minutes, and stopping the sender alerts the admin |
 | 5. Launch | Certification, privacy check, README, one-click deploy | The skill is live and someone else has deployed a copy from the README |
+
+**Phase 1 uses simpler storage.** It keeps data in DynamoDB and recordings in S3, because both deploy with the rest of the stack. Phase 2 swaps in Postgres and Cloudflare R2 behind the same interfaces.
 
 **Stop after phase 1 if Alexa+ is unreliable.** In that case, change the trigger or the skill design before building any screens. Alexa+ isn’t offered in every country, so first check that the test account can get it.
 
@@ -169,7 +171,7 @@ The biggest risk is Amazon changing how Alexa opens skills, because the whole pr
 
 | Risk | What we know | Response |
 | --- | --- | --- |
-| Alexa+ sends requests elsewhere | A radio skill maker reports [spoken “play” requests often failing](https://radioservers.com/featured/alexa-legacy-skills/); opening a skill by name works best | Prefer the routine’s Skills action, and compare it with a typed “open OpenAzan” in phase 1 |
+| Alexa+ sends requests elsewhere | A radio skill maker reports [spoken “play” requests often failing](https://radioservers.com/featured/alexa-legacy-skills/); opening a skill by name works best | Prefer the routine’s Skills action, and compare it with a typed “open azan caller” in phase 1 |
 | Routine link can’t be copied | MAWAQIT offers one, but how it works isn’t published | Test it in phase 1; fall back to picture steps |
 | No free Alexa hosting | [New Alexa-hosted skills ended](https://developer.amazon.com/en-US/docs/alexa/ask-overviews/deprecated-features.html) on December 8, 2026 | Run the skill on our own AWS account |
 | Certification is refused | The sensor isn’t a physical device, though MAWAQIT and Daily Adhan offer the same kind | Submit as soon as phase 3 works, with a clear test account and instructions |
@@ -200,4 +202,5 @@ Each has a suggested default, so none of them blocks phase 1.
 - [ ] **Skill language:** which Alexa languages come first? Suggested: English only, then add others after launch.
 - [ ] **Accounts:** who owns the Amazon developer and AWS accounts? Suggested: a project account, not a personal one.
 - [ ] **Licence:** which one? Suggested: MIT, to match the code being reused. Add it before inviting contributors, because without a licence others have no permission to reuse the code.
-- [ ] **Name:** is OpenAzan free as a domain and Alexa skill name? A quick web search found no app with that exact name, but neither has been checked properly.
+- [ ] **Name:** is OpenAzan free as a domain? A quick web search found no app with that exact name, but it hasn’t been checked properly.
+- [ ] **Voice name:** what do people say to open the skill? It can’t be “open azan”, because Amazon [bans launch words](https://developer.amazon.com/en-US/docs/alexa/custom-skills/choose-the-invocation-name-for-a-custom-skill.html) such as “open” in a skill’s spoken name. Suggested: “azan caller”. It can’t change after launch.
