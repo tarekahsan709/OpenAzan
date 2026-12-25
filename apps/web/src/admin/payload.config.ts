@@ -1,5 +1,6 @@
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer';
-import { postgresAdapter } from '@payloadcms/db-postgres';
+import { postgresAdapter, type PostgresAdapter } from '@payloadcms/db-postgres';
+import { attachDatabasePool } from '@vercel/functions';
 import { s3Storage } from '@payloadcms/storage-s3';
 import { buildConfig } from 'payload';
 import { payloadTotp } from 'payload-totp';
@@ -54,7 +55,7 @@ export default buildConfig({
   },
   typescript: { outputFile: `${folder}/payload-types.ts` },
   db: postgresAdapter({
-    pool: { connectionString: databaseUrl, max: 5 },
+    pool: { connectionString: databaseUrl, max: 5, idleTimeoutMillis: 5000 },
     schemaName: 'admin',
     migrationDir: `${folder}/migrations`,
     // The same migrations run in development and in production.
@@ -66,7 +67,11 @@ export default buildConfig({
     transportOptions: { url: email.smtpUrl },
     skipVerify: true,
   }),
-  onInit: inviteFirstOwner,
+  onInit: async (payload) => {
+    // The panel's own connections need the same care as those in server/website.ts.
+    attachDatabasePool((payload.db as unknown as PostgresAdapter).pool);
+    await inviteFirstOwner(payload);
+  },
   plugins: [
     s3Storage({
       bucket: storage.bucket,

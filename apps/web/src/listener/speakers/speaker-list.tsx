@@ -9,7 +9,7 @@ import { TextField } from '../ui/text-field.tsx';
 export function SpeakerList({ overview }: { overview: ListenerOverview }) {
   const t = useTranslations('home');
   return (
-    <ul className="grid gap-2">
+    <ul className="grid gap-5">
       {overview.speakers.map((speaker) => (
         <li key={speaker.id} className="grid gap-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">

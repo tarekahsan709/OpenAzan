@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Payload's packages only work together at exactly the same version.
+      payload:
+        patterns: [payload, '@payloadcms/*']
+      minor-updates:
+        update-types: [minor, patch]
+        exclude-patterns: [payload, '@payloadcms/*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

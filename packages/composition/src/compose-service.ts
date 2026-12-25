@@ -37,7 +37,7 @@ import {
 
 /** Connects every use case to the real world. Nothing here does any work by itself. */
 export function composeService(config: ServiceConfig) {
-  const { database, close } = connect(config.databaseUrl);
+  const { database, pool, close } = connect(config.databaseUrl);
   const clock = systemClock;
   const endpoints = config.pretendServicesUrl
     ? pretendAmazon(config.pretendServicesUrl)
@@ -90,6 +90,7 @@ export function composeService(config: ServiceConfig) {
     runDueAzans: new RunDueAzans(ports, advancePlay),
     startTest: new StartTest(ports, advancePlay),
     tidyUp: new TidyUp(ports),
+    databasePool: pool,
     /** Closes the database connections. The service can't be used after this. */
     close,
   };

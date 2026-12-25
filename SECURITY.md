@@ -1,0 +1,21 @@
+# Security
+
+OpenAzan holds something valuable: permission to act on people's Alexa accounts. If you find a
+way to reach it, or anything else you shouldn't be able to, please tell us before you tell
+anyone else.
+
+**Report it privately** under **Security**, then **Report a vulnerability**, in this
+repository on GitHub. Please say what you did, what happened and what you expected. We aim to
+answer within a week.
+
+Only the latest version of `main` receives fixes. If you run your own copy, watch this
+repository for releases.
+
+## What we rely on
+
+- Alexa credentials are encrypted with a key that isn't in the database.
+- We store hashes of the tokens we give Alexa, never the tokens.
+- Admins need a password and a code from their phone, and only an owner can invite them.
+- Logs never contain tokens, email addresses, account IDs or device IDs.
+
+If you find a place where one of these isn't true, that is a vulnerability too.

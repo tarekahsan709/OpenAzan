@@ -16,12 +16,14 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && pnpm --filter @openazan/web typecheck",
     "test": "vitest run",
-    "synth": "pnpm --filter @openazan/infra synth",
-    "skill:render": "pnpm --filter @openazan/skill-package render",
+    "test:browser": "pnpm --filter @openazan/web test:browser",
+    "generate": "pnpm --filter @openazan/adapters db:generate && pnpm --filter @openazan/web run generate",
     "config:check": "pnpm --filter @openazan/config run check",
-    "deploy:aws": "pnpm --filter @openazan/infra run deploy",
     "config:push": "pnpm --filter @openazan/infra run push-config",
-    "db:migrate": "pnpm --filter @openazan/adapters db:migrate && pnpm --filter @openazan/web db:migrate"
+    "db:migrate": "pnpm --filter @openazan/adapters db:migrate && pnpm --filter @openazan/web db:migrate",
+    "synth": "pnpm --filter @openazan/infra synth",
+    "deploy:aws": "pnpm --filter @openazan/infra run deploy",
+    "skill:render": "pnpm --filter @openazan/skill-package render"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -34,5 +36,6 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
-  }
+  },
+  "license": "MIT"
 }

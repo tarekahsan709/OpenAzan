@@ -8,19 +8,39 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
+    name: Format, lint, types and tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-      - run: corepack enable
-      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/install
       - run: pnpm check
-      - name: Build the AWS stack
+      - name: Check that generated files and migrations are up to date
+        run: |
+          pnpm generate
+          test -z "$(git status --porcelain)" || { git status; exit 1; }
+      - name: Build the AWS stacks
         run: pnpm synth
-        env:
-          OPENAZAN_CONFIG: ${{ github.workspace }}/openazan.config.example.json
+
+  browser:
+    name: The whole journey in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/install
+      - run: pnpm build
+      - run: pnpm --filter @openazan/web exec playwright install --with-deps chromium
+      - run: pnpm test:browser
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: browser-test-results
+          path: apps/web/test-results
+          retention-days: 7

@@ -1,37 +1,101 @@
 # Architecture
 
-The azan service is built in layers. Inner layers hold the rules and know nothing about Alexa
-or AWS, so the rules can be tested in milliseconds and the vendors can be replaced.
+Two things run. A **website** on Vercel serves listeners and admins. An **azan service** on AWS
+wakes up every minute and answers Alexa. They never call each other: both use the same rules
+and the same Postgres database, so a website that is down doesn't stop an azan.
 
 ```mermaid
 flowchart LR
-  entrypoints["entrypoints<br/>Lambda handlers"] --> application
-  adapters["adapters<br/>DynamoDB, S3, Alexa"] --> application["application<br/>use cases and ports"]
-  application --> domain["domain<br/>rules about one azan"]
-  domain --> times["@openazan/times"]
+  listener([Listener]) --> web[Website and admin panel]
+  admin([Admin]) --> web
+  web --> db[(Postgres)]
+  web --> storage[(Recordings)]
+  clock[Planner and sender] --> db
+  clock -- "motion" --> alexa[Alexa]
+  alexa -- "routine opens the skill" --> skill[Skill functions]
+  skill --> db
+  skill -- "link to the recording" --> alexa
+  storage --> echo([Echo])
+  alexa --> echo
 ```
 
-| Layer         | Holds                                                  | May import                 |
-| ------------- | ------------------------------------------------------ | -------------------------- |
-| `domain`      | What to do next for an azan, and when                  | `@openazan/times`          |
-| `application` | Use cases, and `ports.ts`: what they need from outside | `domain`                   |
-| `adapters`    | One implementation of each port                        | `application`, vendor SDKs |
-| `entrypoints` | Translate a Lambda event into a use case call and back | Anything                   |
+## Packages
 
-`composition.ts` is the only file that connects use cases to adapters. ESLint fails the build
-if an import points the wrong way.
+Arrows show who may import whom. Rules sit at the bottom and know nothing about Alexa, AWS or
+the database, so they can be tested in milliseconds and the vendors can be replaced.
+
+```mermaid
+flowchart TD
+  web[apps/web] --> composition
+  azan[services/azan] --> composition
+  composition --> adapters
+  composition --> config
+  adapters --> core
+  config --> core
+  core --> times
+```
+
+A package can only import what its `package.json` lists, which enforces this. Inside
+`packages/core`, lint keeps the `domain` layer from importing the `application` layer.
+
+| Where                  | What belongs there                                               |
+| ---------------------- | ---------------------------------------------------------------- |
+| `core/src/domain`      | What to do next for an azan, and when. Pure functions and types  |
+| `core/src/application` | Use cases, and `ports.ts`: what they need from the outside world |
+| `adapters`             | One implementation of each port, and the only vendor SDKs        |
+| `composition`          | Connects use cases to adapters, for the website and the service  |
 
 ## The life of one azan
 
-`nextStep` in `domain/play.ts` decides everything below. It is a pure function, so to
+`nextStep` in `core/src/domain/play.ts` decides everything below. It is a pure function, so to
 understand the timing, read that one function and its tests.
 
-| Time after prayer | What happens                                                           |
-| ----------------- | ---------------------------------------------------------------------- |
-| 0 s               | The sensor reports motion, which starts the routine                    |
-| 30 s              | The sensor reports no motion, the shortest gap Amazon allows           |
-| 60 s              | One retry, but only if no speaker in the home has opened the skill     |
-| 3 min             | The azan is closed as `played` or `missed`; nothing is sent after this |
+| Time after prayer | What happens                                                            |
+| ----------------- | ----------------------------------------------------------------------- |
+| 0 s               | The sensor reports motion, which starts the routine                     |
+| 30 s              | The sensor reports no motion, the shortest gap Amazon allows            |
+| 60 s              | One retry, but only if no speaker has opened the skill                  |
+| 3 min             | The azan is closed as `played` or `missed`. Nothing is sent after this  |
+| then              | Speakers that have just gone silent are noted, and the listener is told |
+
+A test from the website is the same thing with one trip and one minute of patience.
+
+## Three kinds of account
+
+| Who      | Signs in with                                                         | Where                                 |
+| -------- | --------------------------------------------------------------------- | ------------------------------------- |
+| Listener | Amazon. We keep a hash of the account ID                              | `apps/web/src/app/auth/sign-in`       |
+| Admin    | A password and a code from their phone, by invitation only            | `apps/web/src/admin`                  |
+| Alexa    | A token we give it for one listener. Here **we** are the OAuth server | `apps/web/src/server/account-linking` |
+
+Connecting Alexa from the website takes one press, but a lot happens:
+
+```mermaid
+sequenceDiagram
+  participant L as Listener
+  participant W as Website
+  participant A as Amazon
+  participant S as Skill function
+  L->>W: Connect Alexa
+  W->>A: May we turn the skill on?
+  A->>L: Asks for permission
+  L->>A: Allow
+  A->>W: Code from Amazon
+  W->>A: Turn the skill on, with a code of ours
+  A->>W: Swaps our code for our token
+  A->>S: Here is a code for sending sensor events
+  S->>A: Swaps it for credentials, and stores them encrypted
+```
+
+Someone who starts in the Alexa app instead arrives at `/oauth/authorize` and gets the same
+result.
+
+## Two sets of tables
+
+The azan service owns the `azan` schema, written with Drizzle. The admin panel owns the `admin`
+schema, managed by Payload. When an admin saves the Azan or Timing page, a hook **publishes**:
+it copies the result into the `azan` schema. The service never reads the panel's own tables,
+so the panel can be replaced or upgraded without touching how azans play.
 
 ## Decisions
 
@@ -47,12 +111,25 @@ repeated until it succeeds, because a sensor stuck on "motion" would make the ne
 **A speaker's own report is the only proof.** "Sent" and "played" are separate facts. An azan
 counts as played only when Alexa sends `PlaybackStarted`.
 
-**Homes have opaque IDs.** A home's ID is a one-way hash of its Amazon account ID, which we never
-store. Logs never contain tokens, account IDs or device IDs.
+**One sensor for each listener, one routine for each Echo.** All their Echos start together, and
+adding an Echo needs nothing from us.
 
-**Test doubles are tested.** The in-memory play store and the DynamoDB one pass the same tests,
-so the fast tests can be trusted.
+**A new timing starts at the next Fajr.** Changing the calculation in the middle of a day could
+play a prayer twice or skip one.
 
-**DynamoDB and S3 for now.** They deploy with the rest of the stack, which keeps phase 1 to one
-command. Phase 2 brings the admin panel, and with it Postgres and Cloudflare R2, as new
-adapters behind the same ports.
+**Alexa's tokens last 30 days.** Alexa can't play an azan without one, so a short life would let
+an outage of the website silence people. Every use is checked against the database, so
+deleting an account still takes effect at once.
+
+**Functions open their own database connections.** AWS freezes a function between requests,
+which breaks idle connections, so each request opens a new one and closes it.
+
+**State lives in the address.** Setup, the city search and a running test all work through links
+and forms. Back, reload and a slow phone behave as people expect, and there is little
+JavaScript to go wrong.
+
+**Test doubles are tested.** The in-memory stores and the Postgres ones pass the same tests, so
+the fast tests can be trusted. The pretend Amazon in `tools/dev` drives the real handlers.
+
+**Nothing identifies a listener in the logs.** They never contain tokens, email addresses,
+account IDs or device IDs.
