@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import { mkdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { composeService, type Service } from '@openazan/composition';
@@ -15,7 +16,7 @@ interface Running {
   stop(): unknown;
 }
 
-const root = new URL('../../../', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../../../', import.meta.url));
 const dataFolder = process.env.DEV_DATA_FOLDER ?? `${root}.dev`;
 const mailboxPort = 1080;
 

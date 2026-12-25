@@ -8,6 +8,9 @@ export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 const MAX_CONNECTIONS = 5;
 const CLOSE_IDLE_AFTER_MS = 5000;
+/** A database that doesn't answer must not hold up a whole run of the sender. */
+const GIVE_UP_CONNECTING_AFTER_MS = 5000;
+const GIVE_UP_WAITING_AFTER_MS = 15_000;
 
 export interface DatabaseConnection {
   readonly database: Database;
@@ -21,6 +24,8 @@ export function connect(url: string): DatabaseConnection {
     connectionString: url,
     max: MAX_CONNECTIONS,
     idleTimeoutMillis: CLOSE_IDLE_AFTER_MS,
+    connectionTimeoutMillis: GIVE_UP_CONNECTING_AFTER_MS,
+    query_timeout: GIVE_UP_WAITING_AFTER_MS,
   });
   // The server may close a connection we aren't using. The pool opens a new one when needed.
   pool.on('error', () => undefined);

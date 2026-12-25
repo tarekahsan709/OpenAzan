@@ -46,6 +46,8 @@ export class StartTest {
     await plays.add(play);
     // Trips the sensor at once. The sender, a minute at most from now, does the rest.
     await this.#advancePlay.run(play.id, clock.now());
+    // If Alexa turns out to have disconnected, the test is gone with everything else.
+    if (!(await plays.find(play.id))) return { kind: 'refused', reason: 'not-linked' };
     return { kind: 'started', id: play.id };
   }
 

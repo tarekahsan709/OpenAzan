@@ -85,4 +85,36 @@ describe('Accounts', () => {
       0, 0, 0, 0, 0,
     ]);
   });
+
+  it('turns the skill off in Alexa when a listener deletes their account', async () => {
+    const house = createHousehold();
+
+    await house.accounts.delete(LISTENER.id);
+
+    expect([...house.alexa.unlinked]).toEqual([LISTENER.id]);
+    expect(house.farewells).toEqual([]);
+  });
+
+  it('disconnects Alexa on request, and keeps the account', async () => {
+    const house = createHousehold();
+    await house.planAzans.renew();
+
+    await house.accounts.disconnectAlexa(LISTENER.id);
+
+    const { listeners, links, plays, tokens } = house.db;
+    expect([listeners, links, plays, tokens].map(({ size }) => size)).toEqual([
+      1, 0, 0, 0,
+    ]);
+    expect([...house.alexa.unlinked]).toEqual([LISTENER.id]);
+    expect(house.farewells).toEqual([]);
+  });
+
+  it('lets a listener go even if Alexa does not answer', async () => {
+    const house = createHousehold();
+    vi.spyOn(house.alexa, 'turnOff').mockRejectedValue(new Error('No answer'));
+
+    await house.accounts.delete(LISTENER.id);
+
+    expect(house.db.listeners.size).toBe(0);
+  });
 });

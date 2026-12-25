@@ -59,7 +59,7 @@ describe('StartTest', () => {
 
   it.each([
     ['still-busy', (house: Household) => house.startTest.run(LISTENER.id)],
-    ['not-linked', (house: Household) => house.unlinkAlexa.run(LISTENER.id)],
+    ['not-linked', (house: Household) => house.accounts.disconnectAlexa(LISTENER.id)],
     ['no-recording', (house: Household) => house.ports.recordings.withdraw('standard')],
   ])('refuses with "%s"', async (reason, prepare) => {
     const house = createHousehold();
@@ -95,5 +95,14 @@ describe('StartTest', () => {
     vi.setSystemTime(secondsAfter(MORNING, 95));
 
     expect(await house.startTest.progress(result.id)).toMatchObject({ state: 'silent' });
+  });
+
+  it('says so when Alexa turns out to have disconnected', async () => {
+    const house = createHousehold();
+    house.alexa.unlinked.add(LISTENER.id);
+
+    const result = await house.startTest.run(LISTENER.id);
+
+    expect(result).toEqual({ kind: 'refused', reason: 'not-linked' });
   });
 });

@@ -40,7 +40,7 @@ export class PostgresPlayRepository implements PlayRepository {
   async schedule(
     listenerId: ListenerId,
     azans: readonly Play[],
-    { now, fromDate }: ReplaceFrom,
+    { now, fromDate, hasMoved }: ReplaceFrom,
   ): Promise<void> {
     await this.#db.transaction(async (transaction) => {
       await transaction
@@ -55,9 +55,11 @@ export class PostgresPlayRepository implements PlayRepository {
           ),
         );
       if (azans.length === 0) return;
-      await transaction
-        .delete(plays)
-        .where(or(...azans.map((azan) => isEarlierAzanInSlotOf(azan))));
+      if (hasMoved) {
+        await transaction
+          .delete(plays)
+          .where(or(...azans.map((azan) => isEarlierAzanInSlotOf(azan))));
+      }
       await transaction.insert(plays).values(azans.map(toRow)).onConflictDoNothing();
     });
   }
@@ -93,6 +95,13 @@ export class PostgresPlayRepository implements PlayRepository {
       ),
       { trippedAt: append(plays.trippedAt, at) },
     );
+  }
+
+  async markAccepted(id: PlayId, at: Date): Promise<void> {
+    await this.#db
+      .update(plays)
+      .set({ acceptedAt: at })
+      .where(and(matches(id), isNull(plays.acceptedAt)));
   }
 
   async markCleared({ id, clearedAt }: Play, at: Date): Promise<void> {
@@ -220,13 +229,23 @@ function append(column: PgColumn, at: Date): SQL {
   return sql`array_append(${column}, ${at.toISOString()}::timestamptz)`;
 }
 
-function toRow({ id, kind, prayer, dueAt, trippedAt, clearedAt, outcome }: Play) {
+function toRow({
+  id,
+  kind,
+  prayer,
+  dueAt,
+  trippedAt,
+  acceptedAt,
+  clearedAt,
+  outcome,
+}: Play) {
   return {
     ...id,
     kind,
     dueAt,
     prayer: prayer ?? null,
     trippedAt: [...trippedAt],
+    acceptedAt: acceptedAt ?? null,
     clearedAt: [...clearedAt],
     outcome: outcome ?? null,
   };
@@ -242,6 +261,7 @@ function toPlay(row: PlayRow, speakers: readonly SpeakerRow[]): Play {
     openedAt: timesByDevice(speakers, 'openedAt'),
     startedAt: timesByDevice(speakers, 'startedAt'),
     ...(row.prayer && { prayer: row.prayer }),
+    ...(row.acceptedAt && { acceptedAt: row.acceptedAt }),
     ...(row.outcome && { outcome: row.outcome }),
   };
 }

@@ -1,6 +1,5 @@
 import type { ListenerId } from '../domain/listener.ts';
 import {
-  hasReachedAlexa,
   nextStep,
   type Outcome,
   type Play,
@@ -67,7 +66,9 @@ export class AdvancePlay {
           attempt: play.trippedAt.length + 1,
           lateByMs: now.getTime() - play.dueAt.getTime(),
         });
-        return this.#report(listenerId, 'motion', now);
+        const isLinked = await this.#report(listenerId, 'motion', now);
+        if (isLinked) await plays.markAccepted(play.id, now);
+        return isLinked;
       }
       case 'clear-sensor': {
         // Send first: a sensor stuck on motion would make the next azan late, and clearing it
@@ -92,7 +93,7 @@ export class AdvancePlay {
       return true;
     } catch (error) {
       if (!(error instanceof AlexaUnlinkedError)) throw error;
-      await this.#unlinkAlexa.run(listenerId);
+      await this.#unlinkAlexa.afterRefusal(listenerId);
       return false;
     }
   }
@@ -103,7 +104,7 @@ export class AdvancePlay {
     if (!(await plays.close(play.id, outcome))) return;
     logger.info('Play closed', { slot: play.id.slot, outcome });
     // If we never got through to Alexa, the fault is ours and no speaker is to blame.
-    if (hasReachedAlexa(play)) await this.#raiseAlarm(play);
+    if (play.acceptedAt) await this.#raiseAlarm(play);
   }
 
   /** Tells the listener, once, about speakers that have just gone silent. */

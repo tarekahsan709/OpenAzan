@@ -1,5 +1,5 @@
 {
-  "id": "41b6e8f9-0c76-4d2f-ade6-f6230b46a4e2",
+  "id": "70365a0a-065f-4173-9367-08706a8ec6d3",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -487,6 +487,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'"
+        },
+        "accepted_at": {
+          "name": "accepted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "cleared_at": {
           "name": "cleared_at",

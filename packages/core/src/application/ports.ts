@@ -30,6 +30,7 @@ export interface Ports {
   readonly files: FileStorage;
   readonly sensor: MotionSensor;
   readonly credentials: CredentialExchange;
+  readonly skillSwitch: SkillSwitch;
   readonly mailer: AlertMailer;
 }
 
@@ -81,15 +82,29 @@ export interface ListenerRepository {
   ): Promise<ListenerId[]>;
   /** Notes the attempt, and returns the listener as they are now. */
   beginPlan(id: ListenerId, at: Date): Promise<Listener | undefined>;
-  markPlanned(id: ListenerId, until: Date, policyVersion: number): Promise<void>;
+  /**
+   * Notes how far the plan reaches. If another attempt has begun since, the two may have
+   * mixed, so the listener is due for a new plan instead.
+   */
+  finishPlan(id: ListenerId, plan: FinishedPlan): Promise<void>;
+}
+
+export interface FinishedPlan {
+  /** What `beginPlan` was given. */
+  readonly begunAt: Date;
+  readonly until: Date;
+  readonly policyVersion: number;
 }
 
 export interface AlexaLinkRepository {
   save(link: AlexaLink): Promise<void>;
+  /** Changes nothing if the link has gone in the meantime. */
+  updateCredentials(listenerId: ListenerId, credentials: EventCredentials): Promise<void>;
   /** Returns nothing for credentials we can no longer read, as after a change of secret. */
   find(listenerId: ListenerId): Promise<AlexaLink | undefined>;
-  /** Returns false if there was no link. */
-  remove(listenerId: ListenerId): Promise<boolean>;
+  /** Whether there is a link at all, also one we can no longer read. */
+  has(listenerId: ListenerId): Promise<boolean>;
+  remove(listenerId: ListenerId): Promise<void>;
 }
 
 export interface SpeakerRepository {
@@ -99,6 +114,7 @@ export interface SpeakerRepository {
   /** Only changes a speaker that belongs to the listener. */
   rename(listenerId: ListenerId, id: SpeakerId, name: string): Promise<void>;
   remove(listenerId: ListenerId, id: SpeakerId): Promise<void>;
+  removeAll(listenerId: ListenerId): Promise<void>;
   markSilent(ids: readonly SpeakerId[], since: Date): Promise<void>;
   markHeard(listenerId: ListenerId, deviceId: string): Promise<void>;
 }
@@ -106,6 +122,8 @@ export interface SpeakerRepository {
 export interface ReplaceFrom {
   readonly now: Date;
   readonly fromDate: string;
+  /** The listener has travelled, so a prayer they have heard today may come round again. */
+  readonly hasMoved?: boolean;
 }
 
 /**
@@ -116,7 +134,7 @@ export interface PlayRepository {
   /**
    * Adds the given azans. Those already planned give way if they are still ahead at `now` and
    * fall on `fromDate` (`2026-12-25`) or later. A play whose sensor has tripped never changes,
-   * unless it is over and the new one is another azan. See `ANOTHER_AZAN_AFTER_MS`.
+   * unless `hasMoved` and the new one is another azan. See `ANOTHER_AZAN_AFTER_MS`.
    */
   schedule(
     listenerId: ListenerId,
@@ -131,6 +149,8 @@ export interface PlayRepository {
   listBetween(listenerId: ListenerId, from: Date, to: Date): Promise<Play[]>;
   /** Records a trip before it is sent. Returns false if another run got there first. */
   claimTrip(play: Play, at: Date): Promise<boolean>;
+  /** Notes the first time that Alexa accepted a trip. */
+  markAccepted(id: PlayId, at: Date): Promise<void>;
   markCleared(play: Play, at: Date): Promise<void>;
   markOpened(id: PlayId, deviceId: string, at: Date): Promise<void>;
   markStarted(id: PlayId, deviceId: string, at: Date): Promise<void>;
@@ -183,8 +203,11 @@ export interface PrayerSummary {
 /** Tells whose request it is, from the token we gave Alexa when the account was linked. */
 export interface AccountTokens {
   findListener(accessToken: string): Promise<ListenerId | undefined>;
-  /** Withdraws every token of the account that `accessToken` belongs to, except its own. */
-  revokeOthers(accessToken: string): Promise<void>;
+  /**
+   * Withdraws every token of the account that `accessToken` belongs to, except its own.
+   * Returns false if there were no others.
+   */
+  revokeOthers(accessToken: string): Promise<boolean>;
   revokeAll(listenerId: ListenerId): Promise<void>;
   removeExpired(): Promise<void>;
 }
@@ -200,6 +223,11 @@ export type SensorState = 'motion' | 'no-motion';
 export interface MotionSensor {
   /** @throws {AlexaUnlinkedError} if the listener has turned the skill off. */
   report(link: AlexaLink, state: SensorState, at: Date): Promise<void>;
+}
+
+/** Turns our skill off in a listener's Alexa account, and with it the sensor. */
+export interface SkillSwitch {
+  turnOff(link: AlexaLink): Promise<void>;
 }
 
 /** The listener has turned the skill off, so the credentials no longer work. */

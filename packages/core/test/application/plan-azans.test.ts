@@ -183,4 +183,21 @@ describe('PlanAzans', () => {
 
     expect(dueAt(house, '2026-12-25/asr')).toEqual(heard);
   });
+
+  it('never repeats an azan because an admin has changed the rules', async () => {
+    const house = createHousehold();
+    const heard = new Date('2026-06-20T16:25:00Z');
+    vi.setSystemTime(secondsAfter(heard, 600));
+    const slot = '2026-06-20/asr';
+    const asr = { ...aPlay({ outcome: 'played' }, 'asr'), dueAt: heard };
+    await house.ports.plays.add({ ...asr, id: { ...asr.id, slot } });
+
+    // Hanafi Asr comes more than an hour later than the standard one in summer.
+    const hanafi = { standard: { ...TIMING, asr: 'hanafi' as const }, countries: {} };
+    await house.ports.policies.publish(hanafi, new Date());
+    await house.planAzans.renew();
+    await house.accounts.change(LISTENER.id, { prayers: ['asr', 'isha'] });
+
+    expect(dueAt(house, slot)).toEqual(heard);
+  });
 });

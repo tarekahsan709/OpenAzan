@@ -28,11 +28,10 @@ export function withoutQueryValues<Repository extends object>(
   });
 }
 
-const cause = z.object({ code: z.string(), constraint_name: z.string() }).partial();
+const cause = z.object({ code: z.string(), constraint: z.string() }).partial();
 
 /** Even the message of a Postgres error can quote a value, so keep only its codes. */
 function describe(error: DrizzleQueryError): DatabaseError {
-  const { code = 'unknown', constraint_name: constraint = '' } =
-    cause.safeParse(error.cause).data ?? {};
+  const { code = 'unknown', constraint = '' } = cause.safeParse(error.cause).data ?? {};
   return new DatabaseError(`The database refused a query: ${code} ${constraint}`.trim());
 }

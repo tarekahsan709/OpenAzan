@@ -30,6 +30,7 @@ function listing(appUrl: string) {
     examplePhrases: [
       `Alexa, open ${INVOCATION_NAME}`,
       `Alexa, ask ${INVOCATION_NAME} when the next prayer is`,
+      `Alexa, ask ${INVOCATION_NAME} what time is the next prayer`,
     ],
     keywords: ['azan', 'adhan', 'prayer times'],
     smallIconUri: `${appUrl}/icon-108.png`,

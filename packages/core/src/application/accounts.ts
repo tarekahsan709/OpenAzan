@@ -2,6 +2,7 @@ import type { Listener, ListenerId, ListenerSettings } from '../domain/listener.
 import type { SpeakerId } from '../domain/speaker.ts';
 import type { PlanAzans } from './plan-azans.ts';
 import type { AmazonIdentity, NewListener, Ports } from './ports.ts';
+import type { UnlinkAlexa } from './unlink-alexa.ts';
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -14,10 +15,12 @@ type AccountsPorts = Pick<
 export class Accounts {
   readonly #ports: AccountsPorts;
   readonly #planAzans: PlanAzans;
+  readonly #unlinkAlexa: UnlinkAlexa;
 
-  constructor(ports: AccountsPorts, planAzans: PlanAzans) {
+  constructor(ports: AccountsPorts, planAzans: PlanAzans, unlinkAlexa: UnlinkAlexa) {
     this.#ports = ports;
     this.#planAzans = planAzans;
+    this.#unlinkAlexa = unlinkAlexa;
   }
 
   /** Finds who is signing in, or `undefined` if they are new. Their email follows Amazon's. */
@@ -39,7 +42,13 @@ export class Accounts {
 
   async change(id: ListenerId, settings: Partial<ListenerSettings>): Promise<void> {
     await this.#ports.listeners.update(id, settings);
-    if (settings.city || settings.prayers) await this.#planAzans.startAfresh(id);
+    if (!settings.city && !settings.prayers) return;
+    await this.#planAzans.startAfresh(id, { hasMoved: settings.city !== undefined });
+  }
+
+  /** Stops the azan, and keeps everything else for when they connect again. */
+  disconnectAlexa(id: ListenerId): Promise<void> {
+    return this.#unlinkAlexa.onRequest(id);
   }
 
   nameSpeaker(id: ListenerId, speaker: SpeakerId, name: string): Promise<void> {
@@ -73,6 +82,7 @@ export class Accounts {
   }
 
   async delete(id: ListenerId): Promise<void> {
+    await this.#unlinkAlexa.onRequest(id);
     await this.#ports.listeners.remove(id);
     this.#ports.logger.info('Listener deleted their account');
   }

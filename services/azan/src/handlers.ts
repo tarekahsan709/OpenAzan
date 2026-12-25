@@ -1,5 +1,6 @@
 import type { RequestEnvelope } from 'ask-sdk-model';
 import type { Service } from '@openazan/composition';
+import type { ServiceConfig } from '@openazan/config';
 import type { AlexaRegion } from '@openazan/core';
 import { createSkill } from './skill/create-skill.ts';
 import { createDirectiveHandler } from './smart-home/directive-handler.ts';
@@ -30,7 +31,8 @@ export function answerSmartHome(
 export function answerSkill(
   { openSkill, recordStart, ports }: Service,
   request: RequestEnvelope,
-  skillId: string,
+  { appUrl, alexa }: ServiceConfig,
 ): Promise<object> {
-  return createSkill(skillId, { openSkill, recordStart, ...ports }).invoke(request);
+  const skill = createSkill(alexa.skillId, { appUrl, openSkill, recordStart, ...ports });
+  return skill.invoke(request);
 }

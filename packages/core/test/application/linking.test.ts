@@ -38,6 +38,18 @@ describe('LinkAlexa', () => {
 
     expect([...house.db.tokens.keys()]).toEqual(['newer']);
   });
+
+  it('forgets the speakers of an earlier link, but not when Alexa repeats itself', async () => {
+    const house = createHousehold();
+    await house.ports.speakers.remember(LISTENER.id, 'kitchen', MORNING);
+
+    await house.linkAlexa.run(LISTENER.id, 'code', 'EU');
+    expect(house.db.speakers.size).toBe(1);
+
+    house.db.tokens.set('newer', LISTENER.id);
+    await house.linkAlexa.run('newer', 'code', 'EU');
+    expect(house.db.speakers.size).toBe(0);
+  });
 });
 
 describe('UnlinkAlexa', () => {
@@ -45,7 +57,7 @@ describe('UnlinkAlexa', () => {
     const house = createHousehold();
     await house.planAzans.renew();
 
-    await house.unlinkAlexa.run(LISTENER.id);
+    await house.unlinkAlexa.afterRefusal(LISTENER.id);
 
     const { links, tokens, plays, listeners } = house.db;
     expect([links, tokens, plays, listeners].map(({ size }) => size)).toEqual([
@@ -56,8 +68,21 @@ describe('UnlinkAlexa', () => {
   it('tells the listener once that the azan has stopped', async () => {
     const house = createHousehold();
 
-    await Promise.all([1, 2].map(() => house.unlinkAlexa.run(LISTENER.id)));
+    await house.unlinkAlexa.afterRefusal(LISTENER.id);
+    await house.unlinkAlexa.afterRefusal(LISTENER.id);
 
     expect(house.farewells).toEqual([LISTENER]);
+  });
+
+  it('tries again later if the email could not be sent', async () => {
+    const house = createHousehold();
+    house.mailServer.isDown = true;
+    await expect(house.unlinkAlexa.afterRefusal(LISTENER.id)).rejects.toThrow();
+
+    house.mailServer.isDown = false;
+    await house.unlinkAlexa.afterRefusal(LISTENER.id);
+
+    expect(house.farewells).toEqual([LISTENER]);
+    expect(house.db.links.size).toBe(0);
   });
 });

@@ -174,18 +174,31 @@ describe.each<[string, () => PlayRepository]>([
     expect(await all()).toEqual([]);
   });
 
-  it('replaces an azan that is over only by one that is much later', async () => {
+  it('brings a finished azan back only after a move, and only much later', async () => {
     const heard = inSlot('2026-12-25/asr', at(0));
     await plays.add(heard);
     await plays.markStarted(heard.id, 'kitchen', at(3));
     await plays.close(heard.id, 'played');
-    const from = { now: at(60), fromDate: '2026-12-25' };
+    const now = at(60);
+    const fromDate = '2026-12-25';
+    const muchLater = { ...heard, dueAt: at(5 * 3600) };
 
-    await plays.schedule(listenerId, [{ ...heard, dueAt: at(20 * 60) }], from);
+    await plays.schedule(listenerId, [muchLater], { now, fromDate });
     expect(await all()).toMatchObject([{ dueAt: at(0), outcome: 'played' }]);
 
-    const afterMovingWest = { ...heard, dueAt: at(5 * 3600) };
-    await plays.schedule(listenerId, [afterMovingWest], from);
-    expect(await all()).toEqual([afterMovingWest]);
+    const soonAfter = { ...heard, dueAt: at(20 * 60) };
+    await plays.schedule(listenerId, [soonAfter], { now, fromDate, hasMoved: true });
+    expect(await all()).toMatchObject([{ dueAt: at(0), outcome: 'played' }]);
+
+    await plays.schedule(listenerId, [muchLater], { now, fromDate, hasMoved: true });
+    expect(await all()).toEqual([muchLater]);
+  });
+
+  it('notes the first time Alexa accepted a trip', async () => {
+    await plays.add(play);
+    await plays.markAccepted(play.id, at(1));
+    await plays.markAccepted(play.id, at(61));
+
+    expect(await plays.find(play.id)).toMatchObject({ acceptedAt: at(1) });
   });
 });

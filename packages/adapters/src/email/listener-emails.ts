@@ -47,7 +47,7 @@ const WORDS: Readonly<Record<Locale, Words>> = {
       subject: 'The azan has stopped: Alexa is disconnected',
       body: [
         'Alexa no longer lets OpenAzan in, so no azan will play on your Echo.',
-        'If you turned the skill off yourself, there is nothing to do. Otherwise, connect Alexa again. It takes a minute, and your routine still works.',
+        'If you turned the skill off yourself, there is nothing to do. Otherwise, connect Alexa again, check that your routine is still there, and play a test.',
       ],
       button: 'Connect Alexa',
     },
@@ -75,7 +75,7 @@ const WORDS: Readonly<Record<Locale, Words>> = {
       subject: 'توقّف الأذان: أليكسا غير مرتبطة',
       body: [
         'لم تعد أليكسا تسمح لـ OpenAzan بالدخول، ولذلك لن يُرفع أي أذان على جهاز Echo.',
-        'إن كنت أنت من أوقف المهارة فلا حاجة إلى فعل شيء. وإلا فاربط أليكسا من جديد. يستغرق ذلك دقيقة، ويبقى روتينك كما هو.',
+        'إن كنت أنت من أوقف المهارة فلا حاجة إلى فعل شيء. وإلا فاربط أليكسا من جديد، وتأكّد من أن الروتين ما زال موجودًا، ثم شغّل اختبارًا.',
       ],
       button: 'ربط أليكسا',
     },

@@ -4,6 +4,8 @@ import {
   type AccountTokens,
   type AlexaLink,
   type AlexaLinkRepository,
+  type EventCredentials,
+  type FinishedPlan,
   type Listener,
   type ListenerId,
   type ListenerRepository,
@@ -137,9 +139,13 @@ export class InMemoryListenerRepository implements ListenerRepository {
     return Promise.resolve(stored?.listener);
   }
 
-  markPlanned(id: ListenerId, plannedUntil: Date, policyVersion: number) {
+  finishPlan(id: ListenerId, { begunAt, until, policyVersion }: FinishedPlan) {
     const stored = this.#db.listeners.get(id);
-    if (stored) this.#db.listeners.set(id, { ...stored, plannedUntil, policyVersion });
+    if (stored) {
+      const isLatest = stored.triedAt?.getTime() === begunAt.getTime();
+      const plannedUntil = isLatest ? until : undefined;
+      this.#db.listeners.set(id, { ...stored, plannedUntil, policyVersion });
+    }
     return Promise.resolve();
   }
 
@@ -160,12 +166,23 @@ export class InMemoryAlexaLinkRepository implements AlexaLinkRepository {
     return Promise.resolve();
   }
 
+  updateCredentials(listenerId: ListenerId, credentials: EventCredentials) {
+    const link = this.#db.links.get(listenerId);
+    if (link) this.#db.links.set(listenerId, { ...link, credentials });
+    return Promise.resolve();
+  }
+
   find(listenerId: ListenerId) {
     return Promise.resolve(this.#db.links.get(listenerId));
   }
 
   remove(listenerId: ListenerId) {
-    return Promise.resolve(this.#db.links.delete(listenerId));
+    this.#db.links.delete(listenerId);
+    return Promise.resolve();
+  }
+
+  has(listenerId: ListenerId) {
+    return Promise.resolve(this.#db.links.has(listenerId));
   }
 }
 
@@ -206,6 +223,13 @@ export class InMemorySpeakerRepository implements SpeakerRepository {
     return Promise.resolve();
   }
 
+  removeAll(listenerId: ListenerId) {
+    for (const [id, speaker] of this.#db.speakers) {
+      if (speaker.listenerId === listenerId) this.#db.speakers.delete(id);
+    }
+    return Promise.resolve();
+  }
+
   markSilent(ids: readonly SpeakerId[], since: Date) {
     for (const id of ids) {
       const speaker = this.#db.speakers.get(id);
@@ -240,7 +264,7 @@ export class InMemoryPlayRepository implements PlayRepository {
   schedule(
     listenerId: ListenerId,
     plays: readonly Play[],
-    { now, fromDate }: ReplaceFrom,
+    { now, fromDate, hasMoved }: ReplaceFrom,
   ) {
     for (const play of this.#all()) {
       const isReplaceable =
@@ -256,6 +280,7 @@ export class InMemoryPlayRepository implements PlayRepository {
     for (const play of plays) {
       const old = this.#get(play.id);
       const isAnotherAzan =
+        hasMoved &&
         old?.outcome &&
         play.dueAt.getTime() - old.dueAt.getTime() >= ANOTHER_AZAN_AFTER_MS;
       if (isAnotherAzan) this.#db.plays.delete(keyOf(play.id));
@@ -292,6 +317,11 @@ export class InMemoryPlayRepository implements PlayRepository {
     if (!isFirst) return Promise.resolve(false);
     this.#change(id, { trippedAt: [...stored.trippedAt, at] });
     return Promise.resolve(true);
+  }
+
+  markAccepted(id: PlayId, at: Date) {
+    this.#change(id, { acceptedAt: this.#get(id)?.acceptedAt ?? at });
+    return Promise.resolve();
   }
 
   markCleared({ id, clearedAt }: Play, at: Date) {
@@ -442,8 +472,8 @@ export class InMemoryAccountTokens implements AccountTokens {
     return this.#removeWhere((token, id) => id === owner && token !== accessToken);
   }
 
-  revokeAll(listenerId: ListenerId) {
-    return this.#removeWhere((_, id) => id === listenerId);
+  async revokeAll(listenerId: ListenerId) {
+    await this.#removeWhere((_, id) => id === listenerId);
   }
 
   /** These tokens never expire, so a test only has to see that we asked. */
@@ -452,11 +482,11 @@ export class InMemoryAccountTokens implements AccountTokens {
     return Promise.resolve();
   }
 
+  /** Returns false if nothing matched. */
   #removeWhere(matches: (token: string, listenerId: ListenerId) => boolean) {
-    for (const [token, id] of this.#db.tokens) {
-      if (matches(token, id)) this.#db.tokens.delete(token);
-    }
-    return Promise.resolve();
+    const found = [...this.#db.tokens].filter(([token, id]) => matches(token, id));
+    for (const [token] of found) this.#db.tokens.delete(token);
+    return Promise.resolve(found.length > 0);
   }
 }
 

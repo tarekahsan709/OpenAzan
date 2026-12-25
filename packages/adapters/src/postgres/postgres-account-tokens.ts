@@ -104,7 +104,7 @@ export class PostgresAccountTokens implements AccountTokens {
     });
   }
 
-  async revokeOthers(accessToken: string): Promise<void> {
+  async revokeOthers(accessToken: string): Promise<boolean> {
     const [kept] = await this.#db
       .select({
         listenerId: accountGrants.listenerId,
@@ -113,15 +113,17 @@ export class PostgresAccountTokens implements AccountTokens {
       .from(accountTokens)
       .innerJoin(accountGrants, eq(accountGrants.refreshHash, accountTokens.refreshHash))
       .where(eq(accountTokens.accessHash, hash(accessToken)));
-    if (!kept) return;
-    await this.#db
+    if (!kept) return false;
+    const revoked = await this.#db
       .delete(accountGrants)
       .where(
         and(
           eq(accountGrants.listenerId, kept.listenerId),
           ne(accountGrants.refreshHash, kept.refreshHash),
         ),
-      );
+      )
+      .returning({ refreshHash: accountGrants.refreshHash });
+    return revoked.length > 0;
   }
 
   async revokeAll(listenerId: ListenerId): Promise<void> {

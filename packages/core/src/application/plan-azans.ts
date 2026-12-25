@@ -16,6 +16,13 @@ type PlanAzansPorts = Pick<
   'clock' | 'listeners' | 'links' | 'logger' | 'monitor' | 'plays' | 'policies'
 >;
 
+interface Attempt {
+  readonly begunAt: Date;
+  /** Azans on this day or later make way for new ones. */
+  readonly fromDate: string;
+  readonly hasMoved: boolean;
+}
+
 /** Keeps every listener's next few days of azans planned. Safe to run as often as you like. */
 export class PlanAzans {
   readonly #ports: PlanAzansPorts;
@@ -48,8 +55,11 @@ export class PlanAzans {
     for (const id of due) {
       try {
         // Read each listener only now, because they may have changed city since the run began.
-        const listener = await listeners.beginPlan(id, now);
-        if (listener) await this.#renewPlan(listener, published);
+        const begunAt = clock.now();
+        const listener = await listeners.beginPlan(id, begunAt);
+        if (!listener?.city) continue;
+        const fromDate = dateOfNextFajr(listener.city, published, begunAt);
+        await this.#plan(listener, published, { begunAt, fromDate, hasMoved: false });
       } catch (error) {
         // The next run starts with everyone else, so one listener can't hold the others up.
         logger.error('A listener could not be planned', error);
@@ -62,41 +72,37 @@ export class PlanAzans {
    * Plans again from this moment, for a listener who has just linked Alexa, moved or changed
    * prayers. Does nothing before Alexa is linked, because there is no sensor to trip.
    */
-  async startAfresh(id: ListenerId): Promise<void> {
+  async startAfresh(id: ListenerId, { hasMoved = false } = {}): Promise<void> {
     const { clock, listeners, links, policies } = this.#ports;
-    const [listener, link, published] = await Promise.all([
-      listeners.find(id),
-      links.find(id),
-      policies.current(),
-    ]);
-    if (!listener?.city || !link || !published) return;
+    const [link, published] = await Promise.all([links.find(id), policies.current()]);
+    if (!link || !published) return;
 
-    const yesterday = addDays(calendarDateAt(clock.now(), listener.city.timeZone), -1);
-    await this.#plan(listener, listener.city, published, toIsoDate(yesterday));
-  }
-
-  async #renewPlan(listener: Listener, published: PublishedPolicy): Promise<void> {
-    if (!listener.city) return;
-    const nextFajr = dateOfNextFajr(listener.city, published, this.#ports.clock.now());
-    await this.#plan(listener, listener.city, published, nextFajr);
+    const begunAt = clock.now();
+    const listener = await listeners.beginPlan(id, begunAt);
+    if (!listener?.city) return;
+    const yesterday = addDays(calendarDateAt(begunAt, listener.city.timeZone), -1);
+    const fromDate = toIsoDate(yesterday);
+    await this.#plan(listener, published, { begunAt, fromDate, hasMoved });
   }
 
   async #plan(
-    listener: Listener,
-    city: City,
+    { id, city, prayers }: Listener,
     { policy, version }: PublishedPolicy,
-    fromDate: string,
+    { begunAt, fromDate, hasMoved }: Attempt,
   ): Promise<void> {
-    const { clock, listeners, plays } = this.#ports;
-    const now = clock.now();
+    if (!city) return;
+    const { listeners, plays } = this.#ports;
 
-    const azans = prayersAfter(now, DAYS_AHEAD, city, ruleFor(policy, city.country))
-      .filter(({ prayer }) => listener.prayers.includes(prayer))
-      .map((time) => planAzan(listener.id, time));
+    const azans = prayersAfter(begunAt, DAYS_AHEAD, city, ruleFor(policy, city.country))
+      .filter(({ prayer }) => prayers.includes(prayer))
+      .map((time) => planAzan(id, time));
 
-    await plays.schedule(listener.id, azans, { now, fromDate });
-    const plannedUntil = new Date(now.getTime() + DAYS_AHEAD * DAY_MS);
-    await listeners.markPlanned(listener.id, plannedUntil, version);
+    await plays.schedule(id, azans, { now: begunAt, fromDate, hasMoved });
+    await listeners.finishPlan(id, {
+      begunAt,
+      until: new Date(begunAt.getTime() + DAYS_AHEAD * DAY_MS),
+      policyVersion: version,
+    });
   }
 }
 

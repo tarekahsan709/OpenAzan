@@ -22,6 +22,8 @@ export function buildAccountLinking(
       clientId: ACCOUNT_LINKING_CLIENT_ID,
       clientSecret: config.accountLinkingSecret,
       scopes: [ACCOUNT_LINKING_SCOPE],
+      // People who link from the Alexa app sign in to us with Amazon, inside that app.
+      domains: ['www.amazon.com'],
       // Lets our own website start the linking, instead of the Alexa app.
       redirectUrls: [linkingReturnUrl(config.appUrl)],
       skipOnEnablement: false,

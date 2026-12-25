@@ -6,8 +6,7 @@ export const consoleLogger: Logger = {
     console.log(JSON.stringify({ level: 'info', message, ...fields }));
   },
   error: (message, error, fields) => {
-    const cause =
-      error instanceof Error ? `${error.name}: ${error.message}` : 'Unknown error';
-    console.error(JSON.stringify({ level: 'error', message, cause, ...fields }));
+    const { stack = 'Unknown error' } = error instanceof Error ? error : {};
+    console.error(JSON.stringify({ level: 'error', message, stack, ...fields }));
   },
 };

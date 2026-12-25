@@ -116,6 +116,21 @@ describe('prayerTimesOn', () => {
       expect(times).toEqual([...times].sort((one, other) => one - other));
     },
   );
+
+  it.each([
+    ['Tonga', -21.14, -175.2, 'Pacific/Tongatapu'],
+    ['Samoa', -13.83, -171.77, 'Pacific/Apia'],
+    ['Kiritimati', 1.87, -157.36, 'Pacific/Kiritimati'],
+    ['Fiji', -18.14, 178.44, 'Pacific/Fiji'],
+    ['Hawaii', 21.31, -157.86, 'Pacific/Honolulu'],
+  ])('keeps to the date on the calendar in %s', (_, latitude, longitude, timeZone) => {
+    const date = { year: 2026, month: 12, day: 25 };
+    const times = prayerTimesOn(date, { latitude, longitude, timeZone }, RULE);
+
+    expect(times.map(({ at }) => calendarDateAt(at, timeZone))).toEqual(
+      times.map(() => date),
+    );
+  });
 });
 
 describe('prayersAfter', () => {

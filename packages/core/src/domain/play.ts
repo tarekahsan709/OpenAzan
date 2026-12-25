@@ -51,8 +51,10 @@ export interface Play {
   /** Missing for a test. */
   readonly prayer?: Prayer;
   readonly dueAt: Date;
-  /** When the sensor reported motion. A second entry is the retry. */
+  /** When we set out to report motion. A second entry is the retry. */
   readonly trippedAt: readonly Date[];
+  /** When Alexa first accepted such a report. Until then, no speaker is to blame. */
+  readonly acceptedAt?: Date;
   /** When the sensor reported that the motion had gone. */
   readonly clearedAt: readonly Date[];
   /** When each speaker opened the skill, by Alexa device ID. */
@@ -134,11 +136,6 @@ export function playToStart(
       now < after(play.dueAt, PATIENCE[play.kind].giveUpAfter) &&
       !(deviceId in play.startedAt),
   );
-}
-
-/** Whether Alexa has accepted anything we sent. We note a clear only once it has. */
-export function hasReachedAlexa({ clearedAt }: Play): boolean {
-  return clearedAt.length > 0;
 }
 
 function after(instant: Date, milliseconds: number): Date {

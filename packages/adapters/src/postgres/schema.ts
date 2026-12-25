@@ -100,6 +100,7 @@ export const plays = azan.table(
       .array()
       .notNull()
       .default(sql`'{}'`),
+    acceptedAt: instant('accepted_at'),
     clearedAt: instant('cleared_at')
       .array()
       .notNull()

@@ -4,18 +4,25 @@ import {
   type ListenerId,
   type MotionSensor,
   type SensorState,
+  type SkillSwitch,
 } from '../../src/index.ts';
 
 /** Starts the routine only when the sensor goes from still to moving, as Alexa does. */
-export class PretendAlexa implements MotionSensor {
+export class PretendAlexa implements MotionSensor, SkillSwitch {
   readonly events: { listenerId: ListenerId; state: SensorState; at: Date }[] = [];
   readonly heard: { speaker: string; prayer: string; url: string }[] = [];
   readonly unplugged = new Set<string>();
+  /** Who has the skill turned off. */
   readonly unlinked = new Set<ListenerId>();
   /** Reports that will be lost on the way, each once. */
   readonly losses: SensorState[] = [];
   onMotion: (listenerId: ListenerId) => void = () => undefined;
   readonly #moving = new Set<ListenerId>();
+
+  turnOff({ listenerId }: AlexaLink): Promise<void> {
+    this.unlinked.add(listenerId);
+    return Promise.resolve();
+  }
 
   report({ listenerId }: AlexaLink, state: SensorState, at: Date): Promise<void> {
     if (this.unlinked.has(listenerId)) return Promise.reject(new AlexaUnlinkedError());

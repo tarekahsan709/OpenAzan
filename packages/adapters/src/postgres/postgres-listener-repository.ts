@@ -1,6 +1,7 @@
 import { and, asc, eq, exists, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type {
   City,
+  FinishedPlan,
   Listener,
   ListenerId,
   ListenerRepository,
@@ -101,10 +102,17 @@ export class PostgresListenerRepository implements ListenerRepository {
     return row && toListener(row);
   }
 
-  async markPlanned(id: ListenerId, until: Date, policyVersion: number): Promise<void> {
+  async finishPlan(
+    id: ListenerId,
+    { begunAt, until, policyVersion }: FinishedPlan,
+  ): Promise<void> {
+    const isLatest = eq(listeners.planTriedAt, begunAt);
     await this.#db
       .update(listeners)
-      .set({ plannedUntil: until, plannedPolicy: policyVersion })
+      .set({
+        plannedUntil: sql`case when ${isLatest} then ${until.toISOString()}::timestamptz end`,
+        plannedPolicy: policyVersion,
+      })
       .where(eq(listeners.id, id));
   }
 

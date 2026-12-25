@@ -60,6 +60,11 @@ export class PretendAlexa {
     customer.history.unshift('Turned the skill on and found the sensor "Prayer time"');
   }
 
+  unlinkAccount(customer: PretendCustomer): void {
+    delete customer.accountToken;
+    customer.history.unshift('Turned the skill off, and the sensor is gone');
+  }
+
   /** Runs the routine on every Echo when the sensor goes from still to moving. */
   onSensor(customer: PretendCustomer, isMoving: boolean): void {
     const startsMoving = isMoving && !customer.isSensorMoving;
@@ -113,6 +118,10 @@ export class PretendAlexa {
       },
       request: { requestId: 'r', timestamp: '', locale: 'en-GB', ...request },
     } as unknown as RequestEnvelope;
-    return answerSkill(this.#service, envelope, skillId) as Promise<ResponseEnvelope>;
+    return answerSkill(
+      this.#service,
+      envelope,
+      this.#config,
+    ) as Promise<ResponseEnvelope>;
   }
 }

@@ -8,7 +8,7 @@ import {
   LISTENER,
   secondsAfter,
 } from '@openazan/core/testing';
-import { AlexaMotionSensor, AMAZON } from '../../src/amazon/index.ts';
+import { AlexaAccess, AlexaMotionSensor, AMAZON } from '../../src/amazon/index.ts';
 import { fakeFetch, sentTo } from '../support/fake-fetch.ts';
 
 const LINK = linkFor(LISTENER.id);
@@ -21,14 +21,16 @@ const RENEWED = {
 const refusal = (code: string) => ({ header: {}, payload: { code, description: '' } });
 
 function createSensor(fetch: ReturnType<typeof fakeFetch>) {
-  const links = new InMemoryAlexaLinkRepository(new InMemoryDatabase());
+  const db = new InMemoryDatabase();
+  db.links.set(LINK.listenerId, LINK);
+  const links = new InMemoryAlexaLinkRepository(db);
   const refresh = vi.fn(() => Promise.resolve(RENEWED));
   const sleepUntil = vi.fn(() => Promise.resolve());
+  const clock = { now: () => DUE, sleepUntil };
   const sensor = new AlexaMotionSensor({
     endpoints: AMAZON,
-    amazon: { refresh },
-    links,
-    clock: { now: () => DUE, sleepUntil },
+    access: new AlexaAccess({ amazon: { refresh }, links, clock }),
+    clock,
     fetch,
   });
   const report = (link: AlexaLink = LINK) => sensor.report(link, 'motion', DUE);
@@ -121,8 +123,12 @@ describe('AlexaMotionSensor', () => {
     );
   });
 
-  it('says so when the listener has turned the skill off', async () => {
-    const fetch = fakeFetch({ status: 403, body: refusal('SKILL_DISABLED_EXCEPTION') });
+  it.each([
+    [403, 'SKILL_DISABLED_EXCEPTION'],
+    [404, 'SKILL_NOT_FOUND_EXCEPTION'],
+    [404, 'ACCOUNT_NOT_FOUND_EXCEPTION'],
+  ])('says so when only the listener can help: %i %s', async (status, code) => {
+    const fetch = fakeFetch({ status, body: refusal(code) });
 
     await expect(createSensor(fetch).report()).rejects.toThrow(AlexaUnlinkedError);
   });

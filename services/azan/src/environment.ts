@@ -14,6 +14,12 @@ const environmentSchema = z.object({
 /** The variables the stack must give each function. */
 export type FunctionEnvironment = Omit<z.input<typeof environmentSchema>, 'AWS_REGION'>;
 
+/**
+ * Every Echo in a city asks at the same moment, and AWS limits how often settings can be read.
+ * Trying a little longer is better than an azan that doesn't play.
+ */
+const MAX_ATTEMPTS = 6;
+
 export interface Environment {
   readonly config: ServiceConfig;
   /** The Alexa region this function answers. */
@@ -27,7 +33,7 @@ export async function readEnvironment(
   const alexaRegion = ALEXA_REGIONS.find((region) => AWS_REGIONS[region] === AWS_REGION);
   if (!alexaRegion) throw new Error(`No Alexa region is served from ${AWS_REGION}`);
 
-  const { Parameter } = await new SSMClient().send(
+  const { Parameter } = await new SSMClient({ maxAttempts: MAX_ATTEMPTS }).send(
     new GetParameterCommand({ Name: CONFIG_PARAMETER, WithDecryption: true }),
   );
   const stored = z

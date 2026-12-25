@@ -1,5 +1,7 @@
 import {
+  AlexaAccess,
   AlexaMotionSensor,
+  AlexaSkillSwitch,
   AMAZON,
   LoginWithAmazon,
   pretendAmazon,
@@ -51,6 +53,8 @@ export function composeService(config: ServiceConfig) {
   /** The skill's own Amazon client, which may link accounts and send sensor events. */
   const skillClient = new LoginWithAmazon({ ...config.alexa, endpoints, clock });
 
+  const access = new AlexaAccess({ amazon: skillClient, links, clock });
+
   const ports: Ports = {
     clock,
     logger: consoleLogger,
@@ -63,8 +67,13 @@ export function composeService(config: ServiceConfig) {
     monitor: new PostgresServiceMonitor(database),
     accountTokens,
     files: new S3FileStorage(config.storage),
-    sensor: new AlexaMotionSensor({ endpoints, amazon: skillClient, links, clock }),
+    sensor: new AlexaMotionSensor({ endpoints, access, clock }),
     credentials: skillClient,
+    skillSwitch: new AlexaSkillSwitch({
+      skillId: config.alexa.skillId,
+      endpoints,
+      access,
+    }),
     mailer: new SmtpAlertMailer({
       url: config.email.smtpUrl,
       from: config.email.from,
@@ -73,7 +82,8 @@ export function composeService(config: ServiceConfig) {
   };
 
   const planAzans = new PlanAzans(ports);
-  const advancePlay = new AdvancePlay(ports, new UnlinkAlexa(ports));
+  const unlinkAlexa = new UnlinkAlexa(ports);
+  const advancePlay = new AdvancePlay(ports, unlinkAlexa);
 
   return {
     ports,
@@ -82,7 +92,7 @@ export function composeService(config: ServiceConfig) {
     /** The whole store of tokens, for the website, which issues them. */
     accountTokens,
     planAzans,
-    accounts: new Accounts(ports, planAzans),
+    accounts: new Accounts(ports, planAzans, unlinkAlexa),
     checkHealth: new CheckHealth(ports),
     getOverview: new GetOverview(ports),
     linkAlexa: new LinkAlexa(ports, planAzans),

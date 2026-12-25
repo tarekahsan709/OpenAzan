@@ -20,16 +20,21 @@ export class PostgresAlexaLinkRepository implements AlexaLinkRepository {
   }
 
   async save({ listenerId, region, credentials }: AlexaLink): Promise<void> {
-    const row = {
-      region,
-      accessToken: this.#secretBox.seal(credentials.accessToken),
-      refreshToken: this.#secretBox.seal(credentials.refreshToken),
-      expiresAt: credentials.expiresAt,
-    };
+    const row = { region, ...this.#seal(credentials) };
     await this.#db
       .insert(alexaLinks)
       .values({ listenerId, ...row })
       .onConflictDoUpdate({ target: alexaLinks.listenerId, set: row });
+  }
+
+  async updateCredentials(
+    listenerId: ListenerId,
+    credentials: EventCredentials,
+  ): Promise<void> {
+    await this.#db
+      .update(alexaLinks)
+      .set(this.#seal(credentials))
+      .where(eq(alexaLinks.listenerId, listenerId));
   }
 
   async find(listenerId: ListenerId): Promise<AlexaLink | undefined> {
@@ -41,12 +46,24 @@ export class PostgresAlexaLinkRepository implements AlexaLinkRepository {
     return credentials && { listenerId, region: row.region, credentials };
   }
 
-  async remove(listenerId: ListenerId): Promise<boolean> {
-    const removed = await this.#db
-      .delete(alexaLinks)
-      .where(eq(alexaLinks.listenerId, listenerId))
-      .returning({ listenerId: alexaLinks.listenerId });
-    return removed.length > 0;
+  async has(listenerId: ListenerId): Promise<boolean> {
+    const count = await this.#db.$count(
+      alexaLinks,
+      eq(alexaLinks.listenerId, listenerId),
+    );
+    return count > 0;
+  }
+
+  async remove(listenerId: ListenerId): Promise<void> {
+    await this.#db.delete(alexaLinks).where(eq(alexaLinks.listenerId, listenerId));
+  }
+
+  #seal({ accessToken, refreshToken, expiresAt }: EventCredentials) {
+    return {
+      accessToken: this.#secretBox.seal(accessToken),
+      refreshToken: this.#secretBox.seal(refreshToken),
+      expiresAt,
+    };
   }
 
   /** After the app's secret has changed, nothing sealed with the old one can be opened. */

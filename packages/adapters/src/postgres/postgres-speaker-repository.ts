@@ -38,6 +38,10 @@ export class PostgresSpeakerRepository implements SpeakerRepository {
     await this.#db.delete(speakers).where(ownedBy(listenerId, id));
   }
 
+  async removeAll(listenerId: ListenerId): Promise<void> {
+    await this.#db.delete(speakers).where(eq(speakers.listenerId, listenerId));
+  }
+
   async markSilent(ids: readonly SpeakerId[], since: Date): Promise<void> {
     await this.#db
       .update(speakers)

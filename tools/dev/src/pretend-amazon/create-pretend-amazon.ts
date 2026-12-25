@@ -71,6 +71,12 @@ export function createPretendAmazon(service: Service, config: WebsiteConfig): Ho
     );
     return context.json({ status: 'ENABLED', accountLink: { status: 'LINKED' } }, 201);
   });
+  app.delete('/v1/users/~current/skills/:skillId/enablement', (context) => {
+    const customer = accounts.findByToken(bearer(context.req.header('authorization')));
+    if (!customer) return context.json({ message: 'Unauthorized' }, 401);
+    alexa.unlinkAccount(customer);
+    return context.body(null, 204);
+  });
   app.post('/v3/events', async (context) => {
     const { event } = sensorEvent.parse(await context.req.json());
     const customer = accounts.findByToken(event.endpoint.scope.token);

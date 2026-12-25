@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { Duration, RemovalPolicy, Stack } from 'aws-cdk-lib';
 import { Architecture, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
@@ -6,7 +7,7 @@ import { StringParameter } from 'aws-cdk-lib/aws-ssm';
 import type { Construct } from 'constructs';
 import type { FunctionEnvironment } from '@openazan/azan-service/environment';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 /**
  * Holds every setting, encrypted, in each region that has a stack. `pnpm config:push` writes
@@ -25,12 +26,13 @@ interface AzanFunctionProps {
 /** A Lambda function for one entry point of the azan service. */
 export class AzanFunction extends NodejsFunction {
   constructor(scope: Construct, id: string, props: AzanFunctionProps) {
-    const environment = { CONFIG_PARAMETER } satisfies FunctionEnvironment;
+    const settings = { CONFIG_PARAMETER } satisfies FunctionEnvironment;
     super(scope, id, {
       ...(props.retryAttempts !== undefined && { retryAttempts: props.retryAttempts }),
       entry: `${ROOT}services/azan/src/entrypoints/${props.entrypoint}.ts`,
       description: props.description,
-      environment,
+      // Lets errors in the logs name the line in our own code.
+      environment: { ...settings, NODE_OPTIONS: '--enable-source-maps' },
       timeout: props.timeout ?? Duration.seconds(10),
       runtime: Runtime.NODEJS_24_X,
       architecture: Architecture.ARM_64,

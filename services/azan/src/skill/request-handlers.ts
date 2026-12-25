@@ -7,10 +7,13 @@ import type {
   OpenSkill,
   RecordStart,
 } from '@openazan/core';
+import { nowPlaying } from './now-playing.ts';
 import { parsePlaybackToken, toPlaybackToken } from './playback-token.ts';
 import * as speech from './speech.ts';
 
 export interface SkillDependencies {
+  /** Where the website is, which also holds the pictures. */
+  readonly appUrl: string;
   readonly openSkill: Pick<OpenSkill, 'run' | 'resume' | 'nextPrayer'>;
   readonly recordStart: Pick<RecordStart, 'run'>;
   readonly clock: Pick<Clock, 'now'>;
@@ -34,7 +37,7 @@ export function createRequestHandlers(deps: SkillDependencies): RequestHandler[]
 }
 
 /** The routine opens the skill at each prayer, and people can open it at any time. */
-function open({ openSkill, clock }: SkillDependencies): RequestHandler {
+function open({ appUrl, openSkill, clock }: SkillDependencies): RequestHandler {
   return {
     canHandle: isRequest('LaunchRequest'),
     async handle(input) {
@@ -52,7 +55,7 @@ function open({ openSkill, clock }: SkillDependencies): RequestHandler {
           toPlaybackToken(play.id),
           0,
           undefined,
-          { title },
+          nowPlaying(title, appUrl),
         )
         .withShouldEndSession(true)
         .getResponse();

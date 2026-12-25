@@ -2,30 +2,33 @@ import { z } from 'zod';
 import {
   AlexaUnlinkedError,
   type AlexaLink,
-  type AlexaLinkRepository,
   type Clock,
-  type EventCredentials,
   type MotionSensor,
   type SensorState,
 } from '@openazan/core';
+import type { AlexaAccess } from './alexa-access.ts';
 import type { AmazonEndpoints } from './amazon-endpoints.ts';
-import type { LoginWithAmazon } from './login-with-amazon.ts';
 import { changeReport } from './sensor-messages.ts';
 
 const TIMEOUT_MS = 5000;
-const REFRESH_WHEN_LESS_THAN_MS = 5 * 60_000;
 
 /** Amazon's advice for its own temporary failures: up to three more tries, a second apart. */
 const RETRY_STATUSES = new Set([429, 500, 503]);
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 1000;
 
+/** Amazon's ways of saying that only the listener can help, by connecting Alexa again. */
+const UNLINKED_CODES = [
+  'SKILL_DISABLED_EXCEPTION',
+  'SKILL_NOT_FOUND_EXCEPTION',
+  'ACCOUNT_NOT_FOUND_EXCEPTION',
+];
+
 const gatewayError = z.object({ payload: z.object({ code: z.string() }) });
 
 export interface AlexaMotionSensorOptions {
   readonly endpoints: Pick<AmazonEndpoints, 'alexa'>;
-  readonly amazon: Pick<LoginWithAmazon, 'refresh'>;
-  readonly links: AlexaLinkRepository;
+  readonly access: AlexaAccess;
   readonly clock: Clock;
   readonly fetch?: typeof fetch;
 }
@@ -41,19 +44,18 @@ export class AlexaMotionSensor implements MotionSensor {
   }
 
   async report(link: AlexaLink, state: SensorState, at: Date): Promise<void> {
-    const current = this.#expiresSoon(link.credentials)
-      ? await this.#refresh(link)
-      : link;
+    const { access } = this.#options;
+    const current = await access.ensureFresh(link);
 
     let response = await this.#send(current, state, at);
     if (response.status === 401) {
-      response = await this.#send(await this.#refresh(current), state, at);
+      response = await this.#send(await access.renew(current), state, at);
     }
     if (response.ok) return;
 
     const code = await readErrorCode(response);
-    if (code === 'SKILL_DISABLED_EXCEPTION') {
-      throw new AlexaUnlinkedError('The listener has turned the skill off');
+    if (UNLINKED_CODES.includes(code)) {
+      throw new AlexaUnlinkedError(`Alexa no longer lets us in: ${code}`);
     }
     throw new Error(`Alexa refused the sensor event: ${response.status} ${code}`);
   }
@@ -77,19 +79,6 @@ export class AlexaMotionSensor implements MotionSensor {
         return response;
       await clock.sleepUntil(new Date(clock.now().getTime() + RETRY_DELAY_MS));
     }
-  }
-
-  async #refresh(link: AlexaLink): Promise<AlexaLink> {
-    const { amazon, links } = this.#options;
-    const credentials = await amazon.refresh(link.credentials.refreshToken);
-    const renewed = { ...link, credentials };
-    await links.save(renewed);
-    return renewed;
-  }
-
-  #expiresSoon({ expiresAt }: EventCredentials): boolean {
-    const remaining = expiresAt.getTime() - this.#options.clock.now().getTime();
-    return remaining < REFRESH_WHEN_LESS_THAN_MS;
   }
 }
 

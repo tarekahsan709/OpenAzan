@@ -67,6 +67,7 @@ CREATE TABLE "azan"."plays" (
 	"prayer" text,
 	"due_at" timestamp with time zone NOT NULL,
 	"tripped_at" timestamp with time zone[] DEFAULT '{}' NOT NULL,
+	"accepted_at" timestamp with time zone,
 	"cleared_at" timestamp with time zone[] DEFAULT '{}' NOT NULL,
 	"outcome" text,
 	CONSTRAINT "plays_listener_id_slot_pk" PRIMARY KEY("listener_id","slot")

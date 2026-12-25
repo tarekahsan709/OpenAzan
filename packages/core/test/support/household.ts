@@ -70,6 +70,11 @@ export function createHousehold({
   const farewells: Listener[] = [];
   /** Set this to make the mail server refuse everything. */
   const mailServer = { isDown: false };
+  const deliver = (email: () => void) => {
+    if (mailServer.isDown) return Promise.reject(new Error('Mail server down'));
+    email();
+    return Promise.resolve();
+  };
   const ports: Ports = {
     clock: timerClock,
     logger: silentLogger,
@@ -86,16 +91,11 @@ export function createHousehold({
     credentials: {
       exchange: (code) => Promise.resolve(linkFor(code as ListenerId).credentials),
     },
+    skillSwitch: alexa,
     mailer: {
-      sendMissedAzan: (listener, missed) => {
-        if (mailServer.isDown) return Promise.reject(new Error('Mail server down'));
-        emails.push({ listener, missed });
-        return Promise.resolve();
-      },
-      sendAlexaDisconnected: (listener) => {
-        farewells.push(listener);
-        return Promise.resolve();
-      },
+      sendMissedAzan: (listener, missed) =>
+        deliver(() => emails.push({ listener, missed })),
+      sendAlexaDisconnected: (listener) => deliver(() => farewells.push(listener)),
     },
   };
 
@@ -132,7 +132,7 @@ export function createHousehold({
     openSkill,
     planAzans,
     unlinkAlexa,
-    accounts: new Accounts(ports, planAzans),
+    accounts: new Accounts(ports, planAzans, unlinkAlexa),
     checkHealth: new CheckHealth(ports),
     getOverview: new GetOverview(ports),
     linkAlexa: new LinkAlexa(ports, planAzans),

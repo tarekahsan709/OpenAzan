@@ -7,7 +7,12 @@ import {
   PrayerTimes,
   type CalculationParameters,
 } from 'adhan';
-import { addDays, calendarDateAt, type CalendarDate } from './calendar-date.ts';
+import {
+  addDays,
+  calendarDateAt,
+  daysBetween,
+  type CalendarDate,
+} from './calendar-date.ts';
 import type { Place } from './place.ts';
 import { PRAYERS, type Prayer } from './prayers.ts';
 import type { TimingRule } from './timing-rule.ts';
@@ -51,10 +56,10 @@ export function prayerTimesOn(
   place: Place,
   rule: TimingRule,
 ): PrayerTime[] {
-  // adhan reads the day from the date's local fields, so it must be built from them too.
-  const localDay = new Date(date.year, date.month - 1, date.day);
-  const coordinates = new Coordinates(place.latitude, place.longitude);
-  const times = new PrayerTimes(coordinates, localDay, parametersFor(rule));
+  let times = calculate(date, place, rule);
+  // A few places, such as Tonga, keep the date of the other side of the date line.
+  const daysAhead = daysBetween(date, calendarDateAt(times.dhuhr, place.timeZone));
+  if (daysAhead !== 0) times = calculate(addDays(date, -daysAhead), place, rule);
 
   return PRAYERS.map((prayer) => {
     const at = times[prayer];
@@ -63,6 +68,13 @@ export function prayerTimesOn(
     }
     return { prayer, date, at };
   });
+}
+
+function calculate(date: CalendarDate, place: Place, rule: TimingRule): PrayerTimes {
+  // adhan reads the day from the date's local fields, so it must be built from them too.
+  const localDay = new Date(date.year, date.month - 1, date.day);
+  const coordinates = new Coordinates(place.latitude, place.longitude);
+  return new PrayerTimes(coordinates, localDay, parametersFor(rule));
 }
 
 /** Every prayer after `instant`, up to the end of the `days`-th day after today. */

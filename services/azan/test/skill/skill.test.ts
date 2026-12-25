@@ -28,6 +28,7 @@ function createTestSkill(result: OpenSkillResult = NEXT_PRAYER) {
   };
   const recordStart = { run: vi.fn(() => Promise.resolve()) };
   const skill = createSkill(SKILL_ID, {
+    appUrl: 'https://azan.example',
     openSkill,
     recordStart,
     clock: { now: () => DUE },
@@ -81,7 +82,14 @@ describe('the skill', () => {
           playBehavior: 'REPLACE_ALL',
           audioItem: {
             stream: { url, token: TOKEN, offsetInMilliseconds: 0 },
-            metadata: { title: 'Azan from Makkah' },
+            metadata: {
+              title: 'Azan from Makkah',
+              subtitle: 'OpenAzan',
+              art: { sources: [{ url: 'https://azan.example/icon-512.png' }] },
+              backgroundImage: {
+                sources: [{ url: 'https://azan.example/echo-background.png' }],
+              },
+            },
           },
         },
       ],

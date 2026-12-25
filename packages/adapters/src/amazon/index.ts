@@ -1,3 +1,4 @@
+export { AlexaAccess } from './alexa-access.ts';
 export { AlexaMotionSensor } from './alexa-motion-sensor.ts';
 export {
   AMAZON,
@@ -12,3 +13,4 @@ export {
 } from './login-with-amazon.ts';
 export { messageHeader, sensorEndpoint, stateReport } from './sensor-messages.ts';
 export { SkillEnablement, type AccountLinkRequest } from './skill-enablement.ts';
+export { AlexaSkillSwitch } from './skill-switch.ts';

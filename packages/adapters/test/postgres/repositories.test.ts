@@ -36,6 +36,7 @@ import { SecretBox } from '../../src/system/secret-box.ts';
 import { startPostgres } from '../support/postgres.ts';
 
 const at = (seconds: number) => secondsAfter(DUE, seconds);
+const plan = (begunAt: Date) => ({ begunAt, until: at(100), policyVersion: 1 });
 const newcomer = () => ({
   accountHash: crypto.randomUUID(),
   email: `${crypto.randomUUID()}@Example.com`,
@@ -131,7 +132,8 @@ describe.each(implementations)('listeners and their devices %s', (_, create) => 
     await links.save(linkFor(listener.id));
     expect(await isListed(DUE, 1)).toBe(true);
 
-    await listeners.markPlanned(listener.id, at(100), 1);
+    await listeners.beginPlan(listener.id, at(0));
+    await listeners.finishPlan(listener.id, plan(at(0)));
     expect(await isListed(at(50), 1)).toBe(false);
     expect(await isListed(at(150), 1)).toBe(true);
     expect(await isListed(at(50), 2)).toBe(true);
@@ -140,6 +142,20 @@ describe.each(implementations)('listeners and their devices %s', (_, create) => 
     expect(await isListed(at(50), 1)).toBe(false);
     await listeners.update(listener.id, { prayers: ['fajr'] });
     expect(await isListed(at(50), 1)).toBe(true);
+  });
+
+  it('plans again if a second attempt began before the first had finished', async () => {
+    const { listeners, links } = stores;
+    const { id } = await listeners.create(newcomer());
+    await listeners.update(id, { city: LONDON });
+    await links.save(linkFor(id));
+    await listeners.beginPlan(id, at(0));
+    await listeners.beginPlan(id, at(1));
+
+    await listeners.finishPlan(id, plan(at(1)));
+    expect(await listeners.listNeedingPlan(at(50), 1, 1000)).not.toContain(id);
+    await listeners.finishPlan(id, plan(at(0)));
+    expect(await listeners.listNeedingPlan(at(50), 1, 1000)).toContain(id);
   });
 
   it('puts a listener whose plan was just tried behind everyone else', async () => {
@@ -172,9 +188,15 @@ describe.each(implementations)('listeners and their devices %s', (_, create) => 
     await links.save({ ...link, region: 'NA' });
     expect(await links.find(id)).toEqual({ ...link, region: 'NA' });
 
-    expect(await links.remove(id)).toBe(true);
-    expect(await links.remove(id)).toBe(false);
+    const credentials = { accessToken: 'new', refreshToken: 'newer', expiresAt: at(60) };
+    await links.updateCredentials(id, credentials);
+    expect(await links.find(id)).toEqual({ ...link, region: 'NA', credentials });
+
+    expect(await links.has(id)).toBe(true);
+    await links.remove(id);
+    await links.updateCredentials(id, credentials);
     expect(await links.find(id)).toBeUndefined();
+    expect(await links.has(id)).toBe(false);
   });
 
   it('remembers a speaker once and tracks when it goes silent', async () => {
@@ -195,6 +217,21 @@ describe.each(implementations)('listeners and their devices %s', (_, create) => 
       { ...kitchen, name: 'Kitchen', silentSince: at(10) },
       bedroom,
     ]);
+  });
+
+  it("forgets one listener's speakers together", async () => {
+    const { listeners, speakers } = stores;
+    const [owner, neighbour] = [
+      await listeners.create(newcomer()),
+      await listeners.create(newcomer()),
+    ];
+    for (const { id } of [owner, neighbour])
+      await speakers.remember(id, 'kitchen', at(0));
+
+    await speakers.removeAll(owner.id);
+
+    expect(await speakers.list(owner.id)).toEqual([]);
+    expect(await speakers.list(neighbour.id)).toHaveLength(1);
   });
 
   it("does not let a listener touch someone else's speaker", async () => {
@@ -248,6 +285,7 @@ describe('Postgres only', () => {
     );
 
     expect(await withNewSecret.find(id)).toBeUndefined();
+    expect(await withNewSecret.has(id)).toBe(true);
   });
 
   it("keeps people's data out of the errors it throws", async () => {
@@ -261,6 +299,10 @@ describe('Postgres only', () => {
 
     expect(failure).toBeInstanceOf(DatabaseError);
     expect(inspect(failure, { depth: null })).not.toContain('someone@example.com');
+    const orphan = withoutQueryValues(new PostgresSpeakerRepository(postgres.database));
+    await expect(
+      orphan.remember(crypto.randomUUID() as ListenerId, 'kitchen', DUE),
+    ).rejects.toThrow(/23503 speakers_listener_id/);
   });
 
   it('puts the latest timing policy in force', async () => {
@@ -345,7 +387,8 @@ describe('Postgres only', () => {
     await links.save(linkFor(id));
 
     expect(await countWithoutPlan()).toBe(before + 1);
-    await listeners.markPlanned(id, at(3600), 1);
+    await listeners.beginPlan(id, at(0));
+    await listeners.finishPlan(id, { begunAt: at(0), until: at(3600), policyVersion: 1 });
     expect(await countWithoutPlan()).toBe(before);
   });
 
@@ -369,7 +412,8 @@ describe('Postgres only', () => {
         )
       ).flat();
 
-    await tokens.revokeOthers('new');
+    expect(await tokens.revokeOthers('new')).toBe(true);
+    expect(await tokens.revokeOthers('new')).toBe(false);
     expect(await working()).toEqual(['new', 'neighbour']);
     await tokens.revokeAll(id);
     expect(await working()).toEqual(['neighbour']);

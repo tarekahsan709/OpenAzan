@@ -32,6 +32,12 @@ export function addDays(date: CalendarDate, days: number): CalendarDate {
   };
 }
 
+export function daysBetween(from: CalendarDate, to: CalendarDate): number {
+  const count = ({ year, month, day }: CalendarDate) =>
+    Date.UTC(year, month - 1, day) / 86_400_000;
+  return count(to) - count(from);
+}
+
 /** `2026-01-09`, which also sorts in date order. */
 export function toIsoDate({ year, month, day }: CalendarDate): string {
   const pad = (value: number, length: number) => String(value).padStart(length, '0');
