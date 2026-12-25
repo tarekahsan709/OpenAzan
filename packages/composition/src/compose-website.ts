@@ -10,7 +10,7 @@ export function composeWebsite(config: WebsiteConfig) {
 
   return {
     ...service,
-    citySearch: new OpenMeteoCitySearch(),
+    citySearch: new OpenMeteoCitySearch(config.pretendServicesUrl),
     /** The website's own Amazon client, which people sign in with. */
     loginClient: new LoginWithAmazon({ ...config.login, endpoints, clock: ports.clock }),
     skillEnablement: new SkillEnablement({

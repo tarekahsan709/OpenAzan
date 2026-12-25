@@ -19,3 +19,4 @@ export {
   timingRuleSchema,
   type TimingRule,
 } from './timing-rule.ts';
+export { sunAltitude } from './sun-altitude.ts';

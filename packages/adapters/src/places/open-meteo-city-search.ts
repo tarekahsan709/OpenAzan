@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { City, Locale } from '@openazan/core';
 
-const SEARCH_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+export const OPEN_METEO_URL = 'https://geocoding-api.open-meteo.com';
 const TIMEOUT_MS = 5000;
 const MAX_RESULTS = 8;
 /** Too short to mean anything, and Open-Meteo returns nothing useful for it either. */
@@ -34,9 +34,14 @@ export interface CityMatch {
  * https://open-meteo.com/en/docs/geocoding-api
  */
 export class OpenMeteoCitySearch {
+  readonly #baseUrl: string;
   readonly #fetch: typeof fetch;
 
-  constructor(fetchImplementation: typeof fetch = fetch) {
+  constructor(
+    baseUrl: string = OPEN_METEO_URL,
+    fetchImplementation: typeof fetch = fetch,
+  ) {
+    this.#baseUrl = baseUrl;
     this.#fetch = fetchImplementation;
   }
 
@@ -50,9 +55,12 @@ export class OpenMeteoCitySearch {
       language: locale,
       format: 'json',
     });
-    const response = await this.#fetch(`${SEARCH_URL}?${parameters.toString()}`, {
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    const response = await this.#fetch(
+      `${this.#baseUrl}/v1/search?${parameters.toString()}`,
+      {
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      },
+    );
     if (!response.ok) throw new Error(`City search failed: ${response.status}`);
 
     const { results } = searchResponse.parse(await response.json());

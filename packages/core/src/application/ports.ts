@@ -57,13 +57,15 @@ export interface NewListener extends AmazonIdentity {
   readonly consentedAt: Date;
 }
 
+export type ListenerChange = Partial<ListenerSettings & Pick<Listener, 'email'>>;
+
 export interface ListenerRepository {
   /** Returns the existing listener if this Amazon account already has one. */
   create(listener: NewListener): Promise<Listener>;
   find(id: ListenerId): Promise<Listener | undefined>;
   findByAccount(accountHash: string): Promise<Listener | undefined>;
   findByEmail(email: string): Promise<Listener | undefined>;
-  update(id: ListenerId, change: Partial<ListenerSettings>): Promise<void>;
+  update(id: ListenerId, change: ListenerChange): Promise<void>;
   /** Removes the listener and everything that belongs to them. */
   remove(id: ListenerId): Promise<void>;
   /**
@@ -135,7 +137,7 @@ export interface PolicyRepository {
 export interface RecordingRepository {
   current(kind: RecordingKind): Promise<PublishedRecording | undefined>;
   publish(recording: PublishedRecording, at: Date): Promise<void>;
-  withdraw(fileKey: string): Promise<void>;
+  withdraw(kind: RecordingKind): Promise<void>;
 }
 
 /** The sender signs in here every minute, so anyone can see that it is alive. */

@@ -1,10 +1,18 @@
 packages:
+  - apps/*
   - packages/*
   - services/*
   - skill-package
   - infra
+  - tools/*
 
 # Only these packages may run install scripts.
 allowBuilds:
   esbuild: true
-  classic-level: false
+  # Restores links between library files that npm can't publish.
+  '@embedded-postgres/darwin-arm64': true
+  '@embedded-postgres/darwin-x64': true
+  '@embedded-postgres/linux-arm64': true
+  '@embedded-postgres/linux-x64': true
+  '@parcel/watcher': false
+  '@swc/core': false

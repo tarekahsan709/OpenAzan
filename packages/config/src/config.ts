@@ -32,8 +32,8 @@ export interface ServiceConfig {
     readonly secretAccessKey: string;
   };
   readonly email: { readonly smtpUrl: string; readonly from: string };
-  /** Set only during development, to talk to `tools/pretend-amazon`. */
-  readonly pretendAmazonUrl?: string;
+  /** Set only during development, where `tools/dev` stands in for the outside world. */
+  readonly pretendServicesUrl?: string;
 }
 
 export interface WebsiteConfig extends ServiceConfig {
@@ -77,11 +77,13 @@ function parse<Output extends ServiceVariables>(
   return result.data;
 }
 
-/** A pretend Amazon lets anyone in, so it must never be reachable from outside. */
-function assertSafe({ APP_URL, PRETEND_AMAZON_URL }: ServiceVariables): void {
+/** The pretend services let anyone in, so it must never be reachable from outside. */
+function assertSafe({ APP_URL, PRETEND_SERVICES_URL }: ServiceVariables): void {
   if (['localhost', '127.0.0.1'].includes(new URL(APP_URL).hostname)) return;
-  if (PRETEND_AMAZON_URL) {
-    throw new ConfigError('PRETEND_AMAZON_URL works only while APP_URL is on localhost');
+  if (PRETEND_SERVICES_URL) {
+    throw new ConfigError(
+      'PRETEND_SERVICES_URL works only while APP_URL is on localhost',
+    );
   }
   if (!APP_URL.startsWith('https://')) {
     throw new ConfigError('APP_URL must start with https://, which Amazon insists on');
@@ -107,8 +109,8 @@ function toServiceConfig(variables: ServiceVariables): ServiceConfig {
       secretAccessKey: variables.STORAGE_SECRET_ACCESS_KEY,
     },
     email: { smtpUrl: variables.SMTP_URL, from: variables.EMAIL_FROM },
-    ...(variables.PRETEND_AMAZON_URL && {
-      pretendAmazonUrl: variables.PRETEND_AMAZON_URL,
+    ...(variables.PRETEND_SERVICES_URL && {
+      pretendServicesUrl: variables.PRETEND_SERVICES_URL,
     }),
   };
 }

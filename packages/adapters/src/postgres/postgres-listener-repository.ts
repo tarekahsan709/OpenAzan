@@ -4,7 +4,7 @@ import type {
   Listener,
   ListenerId,
   ListenerRepository,
-  ListenerSettings,
+  ListenerChange,
   NewListener,
 } from '@openazan/core';
 import { PRAYERS } from '@openazan/times';
@@ -54,7 +54,7 @@ export class PostgresListenerRepository implements ListenerRepository {
     return this.#findWhere(eq(sql`lower(${listeners.email})`, email.toLowerCase()));
   }
 
-  async update(id: ListenerId, change: Partial<ListenerSettings>): Promise<void> {
+  async update(id: ListenerId, change: ListenerChange): Promise<void> {
     const { city, prayers, ...rest } = change;
     const columns = {
       ...rest,

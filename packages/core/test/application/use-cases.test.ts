@@ -149,6 +149,22 @@ describe('Accounts', () => {
     expect(slots(house)).toContain('2026-12-25/dhuhr');
   });
 
+  it("follows a listener's email address, so that alerts reach them", async () => {
+    const { accounts, ports } = createHousehold();
+    const identity = { accountHash: LISTENER.id, email: 'new@example.com' };
+
+    expect(await accounts.recognise(identity)).toEqual({
+      ...LISTENER,
+      email: 'new@example.com',
+    });
+    expect(await ports.listeners.find(LISTENER.id)).toMatchObject({
+      email: 'new@example.com',
+    });
+    expect(
+      await accounts.recognise({ ...identity, accountHash: 'stranger' }),
+    ).toBeUndefined();
+  });
+
   it('gives back the same account when someone signs up twice', async () => {
     const { accounts } = createHousehold({ listeners: [] });
     const details = {
@@ -287,10 +303,7 @@ describe('StartTest', () => {
   it.each([
     ['just-played', (house: Household) => house.startTest.run(LISTENER.id)],
     ['not-linked', (house: Household) => house.unlinkAlexa.run(LISTENER.id)],
-    [
-      'no-recording',
-      (house: Household) => house.ports.recordings.withdraw('standard.mp3'),
-    ],
+    ['no-recording', (house: Household) => house.ports.recordings.withdraw('standard')],
   ])('refuses with "%s"', async (reason, prepare) => {
     const house = createHousehold();
     await prepare(house);

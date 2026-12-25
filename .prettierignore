@@ -2,3 +2,6 @@ pnpm-lock.yaml
 cdk.out
 build
 docs/PLAN.md
+apps/web/src/admin/migrations
+apps/web/src/admin/payload-types.ts
+apps/web/src/app/(admin)/admin/importMap.js

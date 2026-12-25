@@ -54,7 +54,7 @@ export class PostgresRecordingRepository implements RecordingRepository {
       .onConflictDoUpdate({ target: recordings.kind, set: change });
   }
 
-  async withdraw(fileKey: string): Promise<void> {
-    await this.#db.delete(recordings).where(eq(recordings.fileKey, fileKey));
+  async withdraw(kind: RecordingKind): Promise<void> {
+    await this.#db.delete(recordings).where(eq(recordings.kind, kind));
   }
 }

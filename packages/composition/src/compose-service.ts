@@ -39,8 +39,8 @@ import {
 export function composeService(config: ServiceConfig) {
   const { database, close } = connect(config.databaseUrl);
   const clock = systemClock;
-  const endpoints = config.pretendAmazonUrl
-    ? pretendAmazon(config.pretendAmazonUrl)
+  const endpoints = config.pretendServicesUrl
+    ? pretendAmazon(config.pretendServicesUrl)
     : AMAZON;
 
   const links = new PostgresAlexaLinkRepository(

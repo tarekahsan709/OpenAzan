@@ -232,10 +232,10 @@ describe('Postgres only', () => {
     await recordings.publish({ kind: 'standard', title: 'Old', fileKey: 'old.mp3' }, DUE);
     const current = { kind: 'standard', title: 'New', fileKey: 'new.mp3' } as const;
     await recordings.publish(current, DUE);
-    await recordings.withdraw('old.mp3');
+    await recordings.withdraw('fajr');
     expect(await recordings.current('standard')).toEqual(current);
 
-    await recordings.withdraw('new.mp3');
+    await recordings.withdraw('standard');
     expect(await recordings.current('standard')).toBeUndefined();
   });
 

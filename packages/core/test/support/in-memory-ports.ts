@@ -6,7 +6,7 @@ import type {
   Listener,
   ListenerId,
   ListenerRepository,
-  ListenerSettings,
+  ListenerChange,
   NewListener,
   Outcome,
   Play,
@@ -90,7 +90,7 @@ export class InMemoryListenerRepository implements ListenerRepository {
     return Promise.resolve(found?.listener);
   }
 
-  update(id: ListenerId, change: Partial<ListenerSettings>) {
+  update(id: ListenerId, change: ListenerChange) {
     const stored = this.#db.listeners.get(id);
     if (stored) {
       const listener = { ...stored.listener, ...change };
@@ -366,10 +366,8 @@ export class InMemoryRecordingRepository implements RecordingRepository {
     return Promise.resolve();
   }
 
-  withdraw(fileKey: string) {
-    for (const [kind, recording] of this.#db.recordings) {
-      if (recording.fileKey === fileKey) this.#db.recordings.delete(kind);
-    }
+  withdraw(kind: RecordingKind) {
+    this.#db.recordings.delete(kind);
     return Promise.resolve();
   }
 }

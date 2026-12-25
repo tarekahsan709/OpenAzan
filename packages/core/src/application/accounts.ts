@@ -1,7 +1,6 @@
 import type { Listener, ListenerId, ListenerSettings } from '../domain/listener.ts';
 import type { PlanAzans } from './plan-azans.ts';
-import type { Ports } from './ports.ts';
-import type { NewListener } from './ports.ts';
+import type { AmazonIdentity, NewListener, Ports } from './ports.ts';
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
 
@@ -19,6 +18,15 @@ export class Accounts {
   ) {
     this.#ports = ports;
     this.#planAzans = planAzans;
+  }
+
+  /** Finds who is signing in, or `undefined` if they are new. Their email follows Amazon's. */
+  async recognise({ accountHash, email }: AmazonIdentity): Promise<Listener | undefined> {
+    const { listeners } = this.#ports;
+    const listener = await listeners.findByAccount(accountHash);
+    if (!listener || listener.email === email) return listener;
+    await listeners.update(listener.id, { email });
+    return { ...listener, email };
   }
 
   /** Call this only once the person has agreed to how we use their data. */

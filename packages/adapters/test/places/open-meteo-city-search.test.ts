@@ -24,7 +24,9 @@ describe('OpenMeteoCitySearch', () => {
   it("finds cities in the listener's language, rounded to the city", async () => {
     const fetch = fakeFetch({ status: 200, body: LONDON_IN_ARABIC });
 
-    expect(await new OpenMeteoCitySearch(fetch).search(' London ', 'ar')).toEqual([
+    expect(
+      await new OpenMeteoCitySearch(undefined, fetch).search(' London ', 'ar'),
+    ).toEqual([
       {
         city: {
           name: 'لندن',
@@ -41,7 +43,7 @@ describe('OpenMeteoCitySearch', () => {
 
   it('finds nothing for a city that does not exist, or a single letter', async () => {
     const fetch = fakeFetch({ status: 200, body: { generationtime_ms: 0.2 } });
-    const cities = new OpenMeteoCitySearch(fetch);
+    const cities = new OpenMeteoCitySearch(undefined, fetch);
 
     expect(await cities.search('Xyzzy', 'en')).toEqual([]);
     expect(await cities.search('L', 'en')).toEqual([]);

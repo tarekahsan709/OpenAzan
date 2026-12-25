@@ -35,7 +35,7 @@ export const serviceVariables = z.object({
   SMTP_URL: z.url({ protocol: /^smtps?$/ }),
   EMAIL_FROM: text,
 
-  PRETEND_AMAZON_URL: webAddress.optional(),
+  PRETEND_SERVICES_URL: webAddress.optional(),
 });
 
 /** What the website needs: everything above, and what only people's browsers bring up. */

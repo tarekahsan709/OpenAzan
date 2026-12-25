@@ -21,7 +21,7 @@ export const AMAZON: AmazonEndpoints = {
   },
 };
 
-/** The same services as acted out by `tools/pretend-amazon`, for development and tests. */
+/** The same services as acted out by `tools/dev`, for development and tests. */
 export function pretendAmazon(baseUrl: string): AmazonEndpoints {
   return {
     consent: `${baseUrl}/ap/oa`,

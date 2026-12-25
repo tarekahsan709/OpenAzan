@@ -18,7 +18,7 @@ describe('the settings', () => {
 
     expect(config).toMatchObject({
       appUrl: 'http://localhost:3000',
-      pretendAmazonUrl: 'http://localhost:4000',
+      pretendServicesUrl: 'http://localhost:4000',
       alexa: { regions: ['EU'] },
     });
     expect(config).not.toHaveProperty('routineLink');
@@ -58,15 +58,15 @@ describe('the settings', () => {
   it('never allow a pretend Amazon, or plain HTTP, on a public address', () => {
     const live = { ...EXAMPLE, APP_URL: 'https://azan.example' };
 
-    expect(() => readWebsiteConfig(live)).toThrow('PRETEND_AMAZON_URL');
-    expect(readWebsiteConfig({ ...live, PRETEND_AMAZON_URL: '' }).appUrl).toBe(
+    expect(() => readWebsiteConfig(live)).toThrow('PRETEND_SERVICES_URL');
+    expect(readWebsiteConfig({ ...live, PRETEND_SERVICES_URL: '' }).appUrl).toBe(
       'https://azan.example',
     );
     expect(() =>
       readWebsiteConfig({
         ...live,
         APP_URL: 'http://azan.example',
-        PRETEND_AMAZON_URL: '',
+        PRETEND_SERVICES_URL: '',
       }),
     ).toThrow('https://');
   });
