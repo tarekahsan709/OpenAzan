@@ -3,7 +3,7 @@ import type { Play } from '../domain/play.ts';
 import { scheduleFor, type Schedule } from '../domain/schedule.ts';
 import { nextSetupStep, type SetupStep } from '../domain/setup.ts';
 import type { Speaker } from '../domain/speaker.ts';
-import type { Ports } from './ports.ts';
+import type { Ports } from './ports/index.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

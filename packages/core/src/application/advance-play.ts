@@ -8,7 +8,7 @@ import {
 } from '../domain/play.ts';
 import { newlySilent } from '../domain/speaker.ts';
 import { unlimited } from './limiter.ts';
-import { AlexaUnlinkedError, type Ports, type SensorState } from './ports.ts';
+import { AlexaUnlinkedError, type Ports, type SensorState } from './ports/index.ts';
 import type { UnlinkAlexa } from './unlink-alexa.ts';
 
 type AdvancePlayPorts = Pick<

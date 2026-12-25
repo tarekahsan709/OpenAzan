@@ -13,7 +13,7 @@ export * from './application/link-alexa.ts';
 export * from './application/listener-overview.ts';
 export * from './application/open-skill.ts';
 export * from './application/plan-azans.ts';
-export * from './application/ports.ts';
+export * from './application/ports/index.ts';
 export * from './application/record-start.ts';
 export * from './application/run-due-azans.ts';
 export * from './application/service-health.ts';

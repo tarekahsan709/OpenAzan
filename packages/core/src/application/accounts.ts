@@ -1,7 +1,7 @@
 import type { Listener, ListenerId, ListenerSettings } from '../domain/listener.ts';
 import type { SpeakerId } from '../domain/speaker.ts';
 import type { PlanAzans } from './plan-azans.ts';
-import type { AmazonIdentity, NewListener, Ports } from './ports.ts';
+import type { AmazonIdentity, NewListener, Ports } from './ports/index.ts';
 import type { UnlinkAlexa } from './unlink-alexa.ts';
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;

@@ -1,5 +1,5 @@
 import type { ListenerId } from '../domain/listener.ts';
-import type { Ports } from './ports.ts';
+import type { Ports } from './ports/index.ts';
 
 type UnlinkAlexaPorts = Pick<
   Ports,

@@ -1,4 +1,4 @@
-import type { Ports } from './ports.ts';
+import type { Ports } from './ports/index.ts';
 
 const KEEP_PLAYS_FOR_MS = 30 * 24 * 60 * 60 * 1000;
 

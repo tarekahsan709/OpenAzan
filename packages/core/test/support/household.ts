@@ -86,7 +86,7 @@ export function createHousehold({
     recordings: new InMemoryRecordingRepository(db),
     monitor: new InMemoryServiceMonitor(db),
     accountTokens: new InMemoryAccountTokens(db),
-    files: { urlFor: (key) => Promise.resolve(`https://audio.example/${key}`) },
+    files: { urlFor: (key) => `https://audio.example/${key}` },
     sensor: alexa,
     credentials: {
       exchange: (code) => Promise.resolve(linkFor(code as ListenerId).credentials),

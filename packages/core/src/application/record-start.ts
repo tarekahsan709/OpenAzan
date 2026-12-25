@@ -1,5 +1,5 @@
 import type { PlayId } from '../domain/play.ts';
-import type { Ports } from './ports.ts';
+import type { Ports } from './ports/index.ts';
 
 /**
  * Notes that a speaker has really started playing. This is our only proof that it did, so it

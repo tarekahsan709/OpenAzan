@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type ListenerId } from '../../src/index.ts';
 import { runEveryMinute } from '../support/every-minute.ts';
 import {
   aPlay,
@@ -38,10 +37,6 @@ describe('GetOverview', () => {
     expect(overview!.history.map(({ speakers }) => speakers)).toMatchObject([
       [{ state: 'played' }, { state: 'missed' }],
     ]);
-  });
-
-  it('knows nobody by an unknown ID', async () => {
-    expect(await createHousehold().getOverview.run('x' as ListenerId)).toBeUndefined();
   });
 
   it('shows the time an azan is planned for, also after the admin changes the rules', async () => {

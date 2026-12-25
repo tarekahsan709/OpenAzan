@@ -1,7 +1,7 @@
 import type { ListenerId } from '../domain/listener.ts';
 import { planTest, type PlayId } from '../domain/play.ts';
 import type { AdvancePlay } from './advance-play.ts';
-import type { Ports } from './ports.ts';
+import type { Ports } from './ports/index.ts';
 
 /** A test shares the sensor with the azans, so the two must not run into each other. */
 const QUIET_BEFORE_AZAN_MS = 2 * 60_000;

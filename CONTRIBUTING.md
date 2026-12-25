@@ -32,7 +32,7 @@ runs on the new tables for a few minutes, so never remove a column that it still
 
 - **Keep rules in the domain.** If a change is about when or whether an azan plays, it belongs
   in `packages/core/src/domain`, with a test beside the others.
-- **Reach the outside world through a port.** Add it to `application/ports.ts`, write the
+- **Reach the outside world through a port.** Add it to `application/ports`, write the
   adapter in `packages/adapters`, and connect the two in `packages/composition`. The
   [architecture guide](docs/ARCHITECTURE.md) explains why.
 - **Name things for what they mean**, such as `claimTrip`, not for how they work.

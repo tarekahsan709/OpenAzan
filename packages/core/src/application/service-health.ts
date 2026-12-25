@@ -1,4 +1,4 @@
-import type { Ports, ServiceSummary } from './ports.ts';
+import type { Ports, ServiceSummary } from './ports/index.ts';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;

@@ -1,6 +1,6 @@
 import type { AdvancePlay } from './advance-play.ts';
 import { createLimiter } from './limiter.ts';
-import type { Ports } from './ports.ts';
+import type { Ports } from './ports/index.ts';
 
 /**
  * How far ahead one run looks. Runs start a minute apart but at no fixed second, so each

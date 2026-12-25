@@ -12,7 +12,7 @@ import { toTimingPolicy } from '../publishing/to-timing-policy.ts';
 /** Today's times under the rules as they stand on the page, before they are saved. */
 export function TimingPreview() {
   const [fields] = useAllFormFields();
-  const [cityName, setCityName] = useState(SAMPLE_CITIES[0].name);
+  const [cityName, setCityName] = useState<string>(SAMPLE_CITIES[0].name);
   const city = SAMPLE_CITIES.find(({ name }) => name === cityName) ?? SAMPLE_CITIES[0];
   const timing = reduceFieldsToValues(fields, true) as Timing;
   // The form counts the rows of an empty list instead of listing them.

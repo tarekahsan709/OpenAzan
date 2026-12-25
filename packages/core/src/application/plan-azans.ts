@@ -2,7 +2,7 @@ import { addDays, calendarDateAt, prayersAfter, toIsoDate } from '@openazan/time
 import type { City, Listener, ListenerId } from '../domain/listener.ts';
 import { planAzan } from '../domain/play.ts';
 import { ruleFor, type PublishedPolicy } from '../domain/timing-policy.ts';
-import type { Ports } from './ports.ts';
+import type { Ports } from './ports/index.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAYS_AHEAD = 3;

@@ -4,6 +4,7 @@ import { Button, toast, useAuth } from '@payloadcms/ui';
 import { useRouter } from 'next/navigation';
 import { useState, type SubmitEvent } from 'react';
 import type { Admin } from '../payload-types.ts';
+import { sendInvitation } from './send-invitation.ts';
 
 /** Sits above the list of admins. Only owners see it, and the endpoint checks that again. */
 export function InviteForm() {
@@ -31,6 +32,17 @@ export function InviteForm() {
   return (
     <form className="invite-form" onSubmit={(event) => void invite(event)}>
       <h2>Invite an admin</h2>
+      <InvitationFields />
+      <Button type="submit" disabled={isSending} margin={false}>
+        {isSending ? 'Sending' : 'Send invitation'}
+      </Button>
+    </form>
+  );
+}
+
+function InvitationFields() {
+  return (
+    <>
       <label>
         Name
         <input name="name" required maxLength={100} autoComplete="off" />
@@ -46,30 +58,6 @@ export function InviteForm() {
           <option value="owner">Owner</option>
         </select>
       </label>
-      <Button type="submit" disabled={isSending} margin={false}>
-        {isSending ? 'Sending' : 'Send invitation'}
-      </Button>
-    </form>
+    </>
   );
-}
-
-async function sendInvitation(details: FormData) {
-  try {
-    const response = await fetch('/api/admins/invite', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(Object.fromEntries(details)),
-    });
-    const body = (await response.json()) as {
-      message?: string;
-      errors?: { message: string }[];
-    };
-    const message = body.message ?? body.errors?.[0]?.message;
-    return {
-      isInvited: response.ok,
-      message: message ?? 'The invitation couldn’t be sent. Check the email settings.',
-    };
-  } catch {
-    return { isInvited: false, message: 'Check your connection and try again.' };
-  }
 }

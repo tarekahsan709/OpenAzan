@@ -23,7 +23,6 @@ function layerOfCore(name: string, forbidden: string[], message: string): Linter
 
 export default defineConfig(
   globalIgnores([
-    '**/cdk.out',
     '**/build',
     '**/coverage',
     '**/.next',
@@ -54,6 +53,20 @@ export default defineConfig(
       eqeqeq: 'error',
     },
   },
+  {
+    // Small functions and short files, so that each one can be read at a glance.
+    ignores: ['**/test/**', 'apps/web/e2e/**'],
+    rules: {
+      complexity: ['error', 10],
+      'max-depth': ['error', 3],
+      'max-params': ['error', 4],
+      'max-lines': ['error', 250],
+      'max-lines-per-function': [
+        'error',
+        { max: 40, skipBlankLines: true, skipComments: true },
+      ],
+    },
+  },
   { files: ['apps/web/**/*.tsx'], ...reactHooks.configs.flat.recommended },
   layerOfCore(
     'domain',
@@ -63,7 +76,7 @@ export default defineConfig(
   layerOfCore(
     'application',
     [],
-    'Use cases reach the outside world through a port in application/ports.ts.',
+    'Use cases reach the outside world through a port in application/ports.',
   ),
   {
     files: ['**/test/**/*.ts', 'apps/web/e2e/**/*.ts'],
@@ -74,7 +87,6 @@ export default defineConfig(
   },
   {
     files: [
-      'infra/bin/**/*.ts',
       'tools/**/*.ts',
       'packages/adapters/src/system/console-logger.ts',
       'packages/config/src/check.ts',

@@ -6,29 +6,24 @@ import {
   gt,
   gte,
   inArray,
-  isNotNull,
   isNull,
   lt,
-  lte,
   or,
   sql,
   type SQL,
 } from 'drizzle-orm';
-import type { PgColumn } from 'drizzle-orm/pg-core';
-import {
-  ANOTHER_AZAN_AFTER_MS,
-  type ListenerId,
-  type Outcome,
-  type Play,
-  type PlayId,
-  type PlayRepository,
-  type ReplaceFrom,
+import type {
+  ListenerId,
+  Outcome,
+  Play,
+  PlayId,
+  PlayRepository,
+  ReplaceFrom,
 } from '@openazan/core';
 import type { Database } from './database.ts';
+import { append, hasTimes, isEarlierAzanInSlotOf, matches } from './play-conditions.ts';
+import { toPlay, toRow } from './play-rows.ts';
 import { plays, playSpeakers } from './schema.ts';
-
-type PlayRow = typeof plays.$inferSelect;
-type SpeakerRow = typeof playSpeakers.$inferSelect;
 
 export class PostgresPlayRepository implements PlayRepository {
   readonly #db: Database;
@@ -209,71 +204,4 @@ export class PostgresPlayRepository implements PlayRepository {
       ),
     );
   }
-}
-
-function matches({ listenerId, slot }: PlayId): SQL | undefined {
-  return and(eq(plays.listenerId, listenerId), eq(plays.slot, slot));
-}
-
-/** Matches a play that is over, and so much earlier that the new azan is another one. */
-function isEarlierAzanInSlotOf({ id, dueAt }: Play): SQL | undefined {
-  const latest = new Date(dueAt.getTime() - ANOTHER_AZAN_AFTER_MS);
-  return and(matches(id), isNotNull(plays.outcome), lte(plays.dueAt, latest));
-}
-
-function hasTimes(column: PgColumn, count: number): SQL {
-  return sql`cardinality(${column}) = ${count}`;
-}
-
-function append(column: PgColumn, at: Date): SQL {
-  return sql`array_append(${column}, ${at.toISOString()}::timestamptz)`;
-}
-
-function toRow({
-  id,
-  kind,
-  prayer,
-  dueAt,
-  trippedAt,
-  acceptedAt,
-  clearedAt,
-  outcome,
-}: Play) {
-  return {
-    ...id,
-    kind,
-    dueAt,
-    prayer: prayer ?? null,
-    trippedAt: [...trippedAt],
-    acceptedAt: acceptedAt ?? null,
-    clearedAt: [...clearedAt],
-    outcome: outcome ?? null,
-  };
-}
-
-function toPlay(row: PlayRow, speakers: readonly SpeakerRow[]): Play {
-  return {
-    id: { listenerId: row.listenerId, slot: row.slot },
-    kind: row.kind,
-    dueAt: row.dueAt,
-    trippedAt: row.trippedAt,
-    clearedAt: row.clearedAt,
-    openedAt: timesByDevice(speakers, 'openedAt'),
-    startedAt: timesByDevice(speakers, 'startedAt'),
-    ...(row.prayer && { prayer: row.prayer }),
-    ...(row.acceptedAt && { acceptedAt: row.acceptedAt }),
-    ...(row.outcome && { outcome: row.outcome }),
-  };
-}
-
-function timesByDevice(
-  speakers: readonly SpeakerRow[],
-  field: 'openedAt' | 'startedAt',
-): Record<string, Date> {
-  return Object.fromEntries(
-    speakers.flatMap((speaker) => {
-      const at = speaker[field];
-      return at ? [[speaker.deviceId, at]] : [];
-    }),
-  );
 }

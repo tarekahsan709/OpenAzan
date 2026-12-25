@@ -1,6 +1,6 @@
 import type { AlexaRegion } from '../domain/alexa-link.ts';
 import type { PlanAzans } from './plan-azans.ts';
-import type { Ports } from './ports.ts';
+import type { Ports } from './ports/index.ts';
 
 /** Raised when Alexa sends a token we never gave out, or have since withdrawn. */
 export class UnknownAccountError extends Error {

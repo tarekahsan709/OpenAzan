@@ -3,7 +3,7 @@ import type { City, Listener } from '../domain/listener.ts';
 import { playToStart, type Play, type PlayId } from '../domain/play.ts';
 import { recordingKindFor, type PublishedRecording } from '../domain/recording.ts';
 import { scheduleFor } from '../domain/schedule.ts';
-import type { Ports } from './ports.ts';
+import type { Ports } from './ports/index.ts';
 
 /** No play is worth starting this long after it was due. */
 const RECENT_MS = 10 * 60_000;
@@ -52,7 +52,7 @@ export class OpenSkill {
     if (!recording) return this.#nextPrayer(listener);
 
     await plays.markOpened(play.id, deviceId, now);
-    const url = await files.urlFor(recording.fileKey);
+    const url = files.urlFor(recording.fileKey);
     return { kind: 'play', play, title: recording.title, url };
   }
 
@@ -61,7 +61,7 @@ export class OpenSkill {
     return listener ? this.#nextPrayer(listener) : { kind: 'not-linked' };
   }
 
-  /** A fresh address for a play that was paused, or `undefined` if there is nothing to resume. */
+  /** The address of a play that was paused, or `undefined` if there is nothing to resume. */
   async resume(id: PlayId): Promise<string | undefined> {
     const play = await this.#ports.plays.find(id);
     const recording = play && (await this.#recordingFor(play));
