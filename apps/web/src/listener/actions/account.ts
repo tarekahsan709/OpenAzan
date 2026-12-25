@@ -8,12 +8,16 @@ import { requireListenerId } from '@/server/current-listener.ts';
 import { readSession } from '@/server/session.ts';
 import { website } from '@/server/website.ts';
 
-/** Creates the account of someone who has read what we keep and pressed the button. */
-export async function createAccount(): Promise<void> {
+/**
+ * Creates the account of someone who has read what we keep and agreed to it. An account can
+ * reveal a person's religion, so European law asks for a clear yes and not just a button.
+ */
+export async function createAccount(form: FormData): Promise<void> {
   const locale = await getLocale();
   const session = await readSession();
   const { newcomer, alexaRequest } = session;
   if (!newcomer) return redirect({ href: '/', locale });
+  if (!form.has('agreed')) return redirect({ href: '/welcome', locale });
 
   const { id } = await website.accounts.signUp({ ...newcomer, locale });
   session.listenerId = id;

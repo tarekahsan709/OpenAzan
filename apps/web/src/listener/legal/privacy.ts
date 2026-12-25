@@ -19,6 +19,7 @@ export const PRIVACY: Readonly<Record<Locale, LegalText>> = {
           'A permission from Amazon that lets us open OpenAzan on your Echo. It is stored encrypted.',
           'A number that Alexa gives each of your Echos, the name you choose for it, and which azans it played.',
           'Your settings, such as your prayers and language, and when you agreed to this policy.',
+          'Having an account can show what your religion is. That is why we ask for your clear agreement before we create one.',
         ],
       },
       {
@@ -64,6 +65,7 @@ export const PRIVACY: Readonly<Record<Locale, LegalText>> = {
           'إذن من أمازون يتيح لنا فتح OpenAzan على جهاز Echo، ونخزّنه مشفّرًا.',
           'رقم تعطيه أليكسا لكل جهاز Echo لديك، والاسم الذي تختاره له، وأي أذان رُفع عليه.',
           'إعداداتك مثل الصلوات واللغة، ووقت موافقتك على هذه السياسة.',
+          'قد يدل وجود حساب لك على ديانتك، ولهذا نطلب موافقتك الصريحة قبل إنشائه.',
         ],
       },
       {

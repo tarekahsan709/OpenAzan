@@ -40,6 +40,7 @@ test('a visitor signs in with Amazon and reads what we keep first', async () => 
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
   await expect(page.getByText(LISTENER)).toBeVisible();
   await inspect('welcome');
+  await page.getByLabel('I agree').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText('Step 1 of 4')).toBeVisible();
 });

@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Link, redirect } from '@/i18n/navigation.ts';
 import { createAccount, signOut } from '@/listener/actions/account.ts';
 import { Page } from '@/listener/layout/page.tsx';
+import { CheckField } from '@/listener/ui/check-field.tsx';
 import { SubmitButton } from '@/listener/ui/submit-button.tsx';
 import { readSession } from '@/server/session.ts';
 
@@ -27,20 +28,20 @@ export default async function WelcomePage() {
         ))}
       </ul>
       <p>{t('delete')}</p>
+      <p>{t('religion')}</p>
+      <form action={createAccount} className="grid justify-items-start gap-4">
+        <CheckField name="agreed" label={t('agree')} required />
+        <SubmitButton>{t('create')}</SubmitButton>
+      </form>
+      <form action={signOut}>
+        <SubmitButton look="secondary">{t('cancel')}</SubmitButton>
+      </form>
       <p className="text-soft-ink">
-        {t.rich('agree', {
+        {t.rich('more', {
           terms: (text) => <Link href="/terms">{text}</Link>,
           privacy: (text) => <Link href="/privacy">{text}</Link>,
         })}
       </p>
-      <div className="flex flex-wrap gap-3">
-        <form action={createAccount}>
-          <SubmitButton>{t('create')}</SubmitButton>
-        </form>
-        <form action={signOut}>
-          <SubmitButton look="secondary">{t('cancel')}</SubmitButton>
-        </form>
-      </div>
     </Page>
   );
 }

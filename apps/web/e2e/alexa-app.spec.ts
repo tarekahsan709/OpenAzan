@@ -27,6 +27,7 @@ test('someone who starts in the Alexa app gets linked, as OAuth prescribes', asy
   await page.getByRole('link', { name: 'Sign in with Amazon' }).click();
   await page.getByLabel('Sign in as').fill('app@example.com');
   await page.getByRole('button', { name: 'Allow' }).click();
+  await page.getByLabel('I agree').check();
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByText('app@example.com')).toBeVisible();
   await page.getByRole('button', { name: 'Connect' }).click();

@@ -85,7 +85,9 @@
       "history": "Which azans played, for 30 days"
     },
     "delete": "You can download or delete all of it at any time.",
-    "agree": "By creating an account you accept our <terms>terms</terms> and <privacy>privacy policy</privacy>.",
+    "religion": "Using OpenAzan can show what your religion is. We use this data only to play the azan, and share it with no one who doesn’t need it for that.",
+    "agree": "I agree that OpenAzan keeps this data to play the azan",
+    "more": "More in our <privacy>privacy policy</privacy> and <terms>terms</terms>.",
     "create": "Create account",
     "cancel": "Not now"
   },
