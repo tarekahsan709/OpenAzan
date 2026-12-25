@@ -65,7 +65,7 @@ it('has Alexa sign listeners in with us', () => {
   expect(accountLinkingRequest).toMatchObject({
     type: 'AUTH_CODE',
     accessTokenUrl: 'https://azan.example/oauth/token',
-    redirectUrls: ['https://azan.example/connect/alexa/return'],
+    redirectUrls: ['https://azan.example/auth/alexa/return'],
   });
 });
 

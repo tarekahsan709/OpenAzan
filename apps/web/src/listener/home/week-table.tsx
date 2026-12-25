@@ -1,0 +1,72 @@
+import { useFormatter, useTranslations } from 'next-intl';
+import { PRAYERS } from '@openazan/times';
+import type { WeekDay, WeekState } from './week.ts';
+
+/** Shapes differ as well as colours, for people who can't tell the colours apart. */
+const SHAPES: Readonly<Record<WeekState, string>> = {
+  played: 'size-3.5 rotate-45 bg-turquoise',
+  partly:
+    'size-3.5 rotate-45 border-2 border-turquoise bg-linear-to-r from-turquoise from-50% to-transparent to-50%',
+  missed: 'size-3.5 rotate-45 border-2 border-bole',
+  nothing: 'h-0.5 w-2.5 bg-line',
+};
+const LEGEND = ['played', 'partly', 'missed'] as const;
+
+interface WeekTableProps {
+  readonly days: readonly WeekDay[];
+  readonly timeZone: string;
+}
+
+export function WeekTable({ days, timeZone }: WeekTableProps) {
+  const t = useTranslations();
+  const format = useFormatter();
+  return (
+    <div className="grid gap-4">
+      <table className="w-full table-fixed text-center">
+        <thead>
+          <tr>
+            <th scope="col" className="w-20 text-start font-medium">
+              {t('home.prayer')}
+            </th>
+            {days.map(({ date }) => (
+              <th
+                key={date.getTime()}
+                scope="col"
+                className="py-2 text-sm font-medium sm:text-base"
+              >
+                {format.dateTime(date, { timeZone, weekday: 'short' })}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {PRAYERS.map((prayer) => (
+            <tr key={prayer} className="border-t border-line">
+              <th scope="row" className="py-2.5 text-start font-normal">
+                {t(`prayers.${prayer}`)}
+              </th>
+              {days.map(({ date, states }) => (
+                <td key={date.getTime()}>
+                  <Shape state={states[prayer]} />
+                  <span className="sr-only">{t(`home.${states[prayer]}`)}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul aria-hidden className="flex flex-wrap gap-x-6 gap-y-1 text-sm text-soft-ink">
+        {LEGEND.map((state) => (
+          <li key={state} className="flex items-center gap-2.5">
+            <Shape state={state} />
+            {t(`home.${state}`)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Shape({ state }: { state: WeekState }) {
+  return <span aria-hidden className={`mx-auto block ${SHAPES[state]}`} />;
+}

@@ -1,0 +1,137 @@
+/* The few things the panel needs beyond Payload's own styles. */
+
+.brand-logo {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.service-health,
+.timing-preview,
+.listeners article {
+  display: grid;
+  gap: calc(var(--base) * 0.75);
+}
+
+.service-health > *,
+.timing-preview > * {
+  margin: 0;
+}
+
+.service-health__ok {
+  padding: calc(var(--base) * 0.6) var(--base);
+  background: var(--theme-success-100);
+  color: var(--theme-success-750);
+}
+
+.service-health__problems {
+  display: grid;
+  gap: 1px;
+  padding: 0;
+  list-style: none;
+}
+
+.service-health__problems li {
+  padding: calc(var(--base) * 0.6) var(--base);
+  background: var(--theme-error-100);
+  color: var(--theme-error-750);
+}
+
+.service-health__problems strong {
+  display: block;
+}
+
+.service-health__counts,
+.timing-preview dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--base) * 1.5);
+}
+
+.service-health__counts dd,
+.timing-preview dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.service-health table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.service-health :is(th, td) {
+  padding: calc(var(--base) * 0.4) 0;
+  border-bottom: 1px solid var(--theme-elevation-100);
+  text-align: start;
+}
+
+.service-health th[scope='row'],
+.timing-preview dt {
+  text-transform: capitalize;
+}
+
+.invite-form,
+.listeners__search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base);
+  align-items: end;
+  margin-block: var(--base);
+}
+
+.invite-form h2 {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.invite-form label,
+.listeners__search label {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.invite-form :is(input, select),
+.listeners__search input,
+.timing-preview select {
+  min-height: 2.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--theme-elevation-250);
+  background: var(--theme-input-bg);
+  color: var(--theme-elevation-800);
+  font: inherit;
+}
+
+.listeners article dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem var(--base);
+}
+
+.listeners article dd {
+  margin: 0;
+}
+
+.listeners button {
+  min-height: 2.5rem;
+  padding-inline: 1rem;
+  border: 0;
+  background: var(--theme-elevation-800);
+  color: var(--theme-elevation-0);
+  font: inherit;
+  cursor: pointer;
+}
+
+.listeners article form {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.listeners article button {
+  background: var(--theme-error-600);
+  color: #fff;
+}

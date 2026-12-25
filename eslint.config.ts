@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
 import type { Linter } from 'eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 /**
@@ -21,7 +22,19 @@ function layerOfCore(name: string, forbidden: string[], message: string): Linter
 }
 
 export default defineConfig(
-  globalIgnores(['**/cdk.out', '**/build', '**/coverage']),
+  globalIgnores([
+    '**/cdk.out',
+    '**/build',
+    '**/coverage',
+    '**/.next',
+    '**/next-env.d.ts',
+    '**/test-results',
+    '**/playwright-report',
+    // Written by Payload.
+    'apps/web/src/admin/migrations',
+    'apps/web/src/admin/payload-types.ts',
+    'apps/web/src/app/(admin)/admin/importMap.js',
+  ]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
@@ -41,6 +54,7 @@ export default defineConfig(
       eqeqeq: 'error',
     },
   },
+  { files: ['apps/web/**/*.tsx'], ...reactHooks.configs.flat.recommended },
   layerOfCore(
     'domain',
     ['**/application/**'],
@@ -52,7 +66,7 @@ export default defineConfig(
     'Use cases reach the outside world through a port in application/ports.ts.',
   ),
   {
-    files: ['**/test/**/*.ts'],
+    files: ['**/test/**/*.ts', 'apps/web/e2e/**/*.ts'],
     rules: {
       '@typescript-eslint/no-non-null-assertion': 'off',
       '@typescript-eslint/no-unsafe-assignment': 'off',
@@ -61,6 +75,7 @@ export default defineConfig(
   {
     files: [
       'infra/bin/**/*.ts',
+      'tools/**/*.ts',
       'packages/adapters/src/system/console-logger.ts',
       'packages/config/src/check.ts',
       'skill-package/src/render.ts',

@@ -1,0 +1,110 @@
+import {
+  APIError,
+  type CollectionBeforeDeleteHook,
+  type CollectionConfig,
+} from 'payload';
+import type { CollectionBeforeChangeHook } from 'payload';
+import { ADMIN_ROLES, isAdmin, isOwner, isOwnerField, isOwnerOrSelf } from '../access.ts';
+import { inviteEndpoint } from '../invitations/invite-endpoint.ts';
+import { resetPasswordEmail } from '../invitations/emails.ts';
+import type { Admin } from '../payload-types.ts';
+
+const MINUTE_MS = 60_000;
+const MIN_PASSWORD_LENGTH = 12;
+
+/** People who can sign in to this panel. The only way in is an invitation from an owner. */
+export const Admins: CollectionConfig = {
+  slug: 'admins',
+  labels: { singular: 'Admin', plural: 'Admins' },
+  admin: {
+    group: 'People',
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'email', 'role'],
+    description: 'Everyone here signs in with a password and a code from their phone.',
+    components: {
+      beforeListTable: ['@/admin/invitations/invite-form.tsx#InviteForm'],
+    },
+  },
+  auth: {
+    maxLoginAttempts: 5,
+    lockTime: 15 * MINUTE_MS,
+    forgotPassword: {
+      generateEmailSubject: () => resetPasswordEmail('').subject,
+      generateEmailHTML: (details) => resetPasswordEmail(details?.token ?? '').html,
+    },
+  },
+  access: {
+    admin: ({ req }) => Boolean(req.user),
+    // Nobody fills in this form. `inviteAdmin` creates admins once an owner has asked it to.
+    create: () => false,
+    read: isAdmin,
+    update: isOwnerOrSelf,
+    delete: isOwner,
+    unlock: isOwner,
+  },
+  endpoints: [inviteEndpoint],
+  hooks: { beforeChange: [keepAnOwner], beforeDelete: [keepAnOwnerOnDelete] },
+  fields: [
+    { name: 'name', type: 'text', required: true },
+    {
+      // Replaces Payload's own rule, which accepts three characters. Never stored: Payload
+      // keeps a salted hash instead.
+      name: 'password',
+      type: 'text',
+      virtual: true,
+      hidden: true,
+      validate: (password: string | null | undefined) =>
+        !password ||
+        password.length >= MIN_PASSWORD_LENGTH ||
+        `Use at least ${MIN_PASSWORD_LENGTH} characters. A few random words work well.`,
+    },
+    {
+      name: 'role',
+      type: 'select',
+      required: true,
+      defaultValue: 'editor' satisfies Admin['role'],
+      // Lets the access rules read it from the session without another query.
+      saveToJWT: true,
+      access: { update: isOwnerField },
+      options: ADMIN_ROLES.map((role) => ({
+        value: role,
+        label: role === 'owner' ? 'Owner' : 'Editor',
+      })),
+      admin: {
+        description:
+          'Owners also invite admins and look after listeners. Editors manage the azan and the timing.',
+      },
+    },
+  ],
+};
+
+async function keepAnOwner({
+  data,
+  originalDoc,
+  req,
+}: Parameters<CollectionBeforeChangeHook<Admin>>[0]): Promise<Partial<Admin>> {
+  if (originalDoc?.role === 'owner' && data.role === 'editor') {
+    await assertAnotherOwner(req, originalDoc.id);
+  }
+  return data;
+}
+
+async function keepAnOwnerOnDelete({
+  id,
+  req,
+}: Parameters<CollectionBeforeDeleteHook>[0]): Promise<void> {
+  await assertAnotherOwner(req, id);
+}
+
+async function assertAnotherOwner(
+  { payload }: Parameters<CollectionBeforeDeleteHook>[0]['req'],
+  id: number | string,
+): Promise<void> {
+  const { totalDocs } = await payload.count({
+    collection: 'admins',
+    where: { and: [{ role: { equals: 'owner' } }, { id: { not_equals: id } }] },
+  });
+  if (totalDocs === 0) {
+    throw new APIError('Make someone else an owner first.', 400, null, true);
+  }
+}

@@ -1,0 +1,232 @@
+{
+  "site": {
+    "name": "OpenAzan",
+    "title": "OpenAzan – the azan on your Echo",
+    "description": "Plays the azan on your Echo at each of the five daily prayers. Free and open source.",
+    "skipToContent": "Skip to content",
+    "home": "Home",
+    "settings": "Settings",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "sourceCode": "Source code",
+    "contact": "Contact",
+    "language": "Language"
+  },
+  "prayers": {
+    "fajr": "Fajr",
+    "dhuhr": "Dhuhr",
+    "asr": "Asr",
+    "maghrib": "Maghrib",
+    "isha": "Isha"
+  },
+  "sky": {
+    "label": "The sun’s path today in {city}",
+    "now": "The sun now"
+  },
+  "landing": {
+    "title": "Hear the azan at home, at every prayer",
+    "intro": "OpenAzan plays the azan on your Echo when each prayer begins where you live. It’s free, has no ads and is open source.",
+    "signIn": "Sign in with Amazon",
+    "signInNote": "Use the Amazon account your Echo uses. Setup takes about five minutes.",
+    "today": "Today in {city}",
+    "problem": "Signing in didn’t work. Please try again.",
+    "howTitle": "How it works",
+    "steps": {
+      "city": {
+        "title": "Choose your city",
+        "text": "We work out the five prayer times for it, every day of the year."
+      },
+      "link": {
+        "title": "Connect Alexa",
+        "text": "Amazon asks you once whether OpenAzan may turn on its skill."
+      },
+      "routine": {
+        "title": "Add one routine",
+        "text": "In the Alexa app, tell your Echo to open OpenAzan when a prayer begins. Then play a test to hear it."
+      }
+    },
+    "questionsTitle": "Questions",
+    "questions": {
+      "need": {
+        "question": "What do I need?",
+        "answer": "Any Echo speaker, set to English, and the Alexa app on your phone."
+      },
+      "several": {
+        "question": "Can it play in several rooms?",
+        "answer": "Yes. Save the same routine once for each Echo, and they all play together."
+      },
+      "stop": {
+        "question": "How do I stop it?",
+        "answer": "Say “Alexa, stop”, just as you would with music."
+      },
+      "missed": {
+        "question": "How do I know it works?",
+        "answer": "Your home page shows every azan of the last week and which speakers played it. If a speaker goes silent, we email you once."
+      },
+      "times": {
+        "question": "Will the times match my mosque?",
+        "answer": "They follow well-known calculation methods, so they’re close, but mosques often set their own times. Your mosque’s timetable comes first."
+      },
+      "others": {
+        "question": "Does it work with Google Home or Apple Home?",
+        "answer": "Not yet. Alexa comes first."
+      }
+    }
+  },
+  "welcome": {
+    "title": "Create your account",
+    "intro": "You’re signed in with Amazon as {email}. Here is what we would keep:",
+    "keep": {
+      "email": "Your email address, to tell you if a speaker goes silent",
+      "city": "Your city, never your address",
+      "alexa": "Permission from Amazon to open OpenAzan on your Echo",
+      "history": "Which azans played, for 30 days"
+    },
+    "delete": "You can download or delete all of it at any time.",
+    "agree": "By creating an account you accept our <terms>terms</terms> and <privacy>privacy policy</privacy>.",
+    "create": "Create account",
+    "cancel": "Not now"
+  },
+  "allowAlexa": {
+    "title": "Connect Alexa to OpenAzan?",
+    "text": "Alexa will be able to play the azan for {email} on your Echo.",
+    "signInText": "Sign in to OpenAzan first. Then Alexa can play the azan on your Echo.",
+    "allow": "Connect",
+    "deny": "Cancel"
+  },
+  "setup": {
+    "title": "Set up your Echo",
+    "progress": "Step {step} of {total}",
+    "city": { "title": "Which city are you in?" },
+    "link": {
+      "title": "Connect Alexa",
+      "text": "Amazon will ask whether OpenAzan may turn on its skill for you. Sign in there with the account your Echo uses.",
+      "connect": "Connect Alexa",
+      "waiting": "Finishing the connection. This takes a few seconds.",
+      "problem": "Alexa couldn’t be connected. Please try again. If it keeps failing, find OpenAzan in the Alexa app under Skills and turn it on there."
+    },
+    "routine": {
+      "title": "Add the routine in the Alexa app",
+      "text": "A routine tells your Echo what to do when a prayer begins. Save one for each Echo."
+    },
+    "name": {
+      "title": "It works. Which Echo was that?",
+      "text": "Alexa doesn’t tell us what your speakers are called, so give this one a name you’ll recognise."
+    },
+    "changeCity": "Change city"
+  },
+  "city": {
+    "help": "We use it to work out your prayer times. We keep the city, never your address.",
+    "label": "City",
+    "search": "Search",
+    "results": "Choose your city",
+    "none": "No city found for “{query}”. Check the spelling, or try a larger city nearby.",
+    "problem": "The city search isn’t answering. Please try again in a minute.",
+    "source": "City data from GeoNames, through Open-Meteo."
+  },
+  "routine": {
+    "open": "Open the Alexa app, tap More, then Routines, then the plus sign.",
+    "when": "Under When, choose Smart Home, then Prayer time, then Detected.",
+    "volume": "If you want a set volume, add Device Settings, then Volume, as the first action.",
+    "action": "Under Alexa will, choose Skills, then OpenAzan.",
+    "device": "Under Hear Alexa from, choose your Echo. Then save.",
+    "missing": "If Prayer time isn’t in the list, say “Alexa, discover my devices” and wait a minute.",
+    "linkText": "Open the routine in the Alexa app, choose your Echo and save it.",
+    "linkButton": "Add the routine",
+    "byHand": "Add it by hand instead",
+    "cardLabel": "The finished routine",
+    "cardWhen": "When",
+    "cardWhenValue": "Prayer time detects motion",
+    "cardAction": "Alexa will",
+    "cardActionValue": "Open OpenAzan",
+    "cardDevice": "Hear Alexa from",
+    "cardDeviceValue": "Your Echo"
+  },
+  "test": {
+    "title": "Play a test",
+    "text": "The azan starts on every Echo that has the routine.",
+    "start": "Play a test now",
+    "again": "Play another test",
+    "waiting": "Listen to your Echo. The azan should start within 20 seconds.",
+    "heard": "{count, plural, one {One speaker is playing.} other {# speakers are playing.}} Say “Alexa, stop” to end it.",
+    "silent": "No speaker started. Check these three things, then try again:",
+    "silentRoutine": "The routine is saved and turned on in the Alexa app.",
+    "silentAccount": "The Alexa app uses the same Amazon account you connected here.",
+    "silentOnline": "The Echo is plugged in and online. Ask it what time it is.",
+    "refused": {
+      "not-linked": "Connect Alexa first.",
+      "no-recording": "There’s no recording to play yet. Please try again later.",
+      "azan-is-near": "The next azan is less than two minutes away, so listen for that one instead.",
+      "just-played": "Something has just played. Wait a minute, then try again."
+    }
+  },
+  "home": {
+    "ready": "You’re all set. The next azan plays by itself.",
+    "nextTitle": "{prayer} is at {time}",
+    "inHoursMinutes": "In {hours, plural, one {# hour} other {# hours}} and {minutes, plural, one {# minute} other {# minutes}}, in {city}",
+    "inMinutes": "In {minutes, plural, =0 {less than a minute} one {# minute} other {# minutes}}, in {city}",
+    "noTimes": "Prayer times aren’t available yet. Please come back later.",
+    "speakersTitle": "Your Echos",
+    "speakerWorks": "Working",
+    "speakerSilent": "Silent since {prayer} on {date}",
+    "speakerSilentHelp": "Check that it’s plugged in and online, and that its routine is turned on. Then play a test.",
+    "speakerUnnamed": "New Echo",
+    "nameLabel": "Name",
+    "saveName": "Save name",
+    "edit": "Rename or remove",
+    "remove": "Remove",
+    "removeHelp": "Removing it only clears it from this list. To stop the azan there, delete its routine in the Alexa app.",
+    "addAnother": "Add another Echo",
+    "addAnotherText": "Save the same routine for it, then play a test. It appears here once it has played.",
+    "historyTitle": "The last 7 days",
+    "historyEmpty": "Your first azan will show here.",
+    "prayer": "Prayer",
+    "played": "Played",
+    "partly": "Played on some speakers",
+    "missed": "Missed",
+    "nothing": "No azan"
+  },
+  "settings": {
+    "title": "Settings",
+    "saved": "Your changes are saved.",
+    "city": "City",
+    "changeCity": "Change city",
+    "prayersTitle": "Prayers",
+    "prayersHelp": "Choose which azans play.",
+    "prayersNone": "Choose at least one prayer.",
+    "savePrayers": "Save prayers",
+    "alertsTitle": "Emails",
+    "alertsLabel": "Email me when a speaker goes silent",
+    "alertsHelp": "Goes to {email}, once for each time a speaker stops playing.",
+    "saveAlerts": "Save emails",
+    "languageTitle": "Language",
+    "languageHelp": "For this website and our emails. The skill itself speaks English.",
+    "saveLanguage": "Save language",
+    "alexaTitle": "Alexa",
+    "alexaLinked": "Connected. To disconnect, turn the OpenAzan skill off in the Alexa app.",
+    "alexaUnlinked": "Not connected, so no azan plays.",
+    "reconnect": "Connect again",
+    "dataTitle": "Your data",
+    "download": "Download my data",
+    "deleteTitle": "Delete account",
+    "deleteText": "This deletes your account, your speakers and your history at once, and the azan stops. It can’t be undone. Afterwards, delete the routine in the Alexa app.",
+    "deleteConfirm": "I understand",
+    "delete": "Delete my account",
+    "deleted": "Your account and everything in it has been deleted."
+  },
+  "chooseCity": {
+    "title": "Change city",
+    "current": "Your city is {city}.",
+    "back": "Back to settings"
+  },
+  "errors": {
+    "notFoundTitle": "This page doesn’t exist",
+    "notFoundText": "The link may be old, or the address may have a typing mistake.",
+    "goHome": "Go to the start page",
+    "title": "Something went wrong",
+    "text": "Your azans aren’t affected. Try again, and if it keeps happening, tell us.",
+    "retry": "Try again"
+  }
+}

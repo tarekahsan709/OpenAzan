@@ -8,24 +8,27 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "dev": "pnpm --filter @openazan/dev start",
+    "build": "pnpm --filter @openazan/web build",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm --filter @openazan/web typecheck",
     "test": "vitest run",
     "synth": "pnpm --filter @openazan/infra synth",
     "skill:render": "pnpm --filter @openazan/skill-package render",
     "config:check": "pnpm --filter @openazan/config run check",
     "deploy:aws": "pnpm --filter @openazan/infra run deploy",
     "config:push": "pnpm --filter @openazan/infra run push-config",
-    "db:migrate": "pnpm --filter @openazan/adapters db:migrate"
+    "db:migrate": "pnpm --filter @openazan/adapters db:migrate && pnpm --filter @openazan/web db:migrate"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "jiti": "^2.7.0",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
