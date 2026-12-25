@@ -1,0 +1,15 @@
+{
+  "name": "@openazan/config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reads and checks every setting OpenAzan needs, from environment variables.",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "check": "node --env-file-if-exists=../../.env src/check.ts"
+  },
+  "dependencies": {
+    "@openazan/core": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

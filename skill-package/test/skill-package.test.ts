@@ -1,40 +1,71 @@
 import { describe, expect, it } from 'vitest';
-import { buildManifest, ENGLISH_VOICE_MODEL, INVOCATION_NAME } from '../src/index.ts';
+import {
+  buildAccountLinking,
+  buildManifest,
+  ENGLISH_VOICE_MODEL,
+  INVOCATION_NAME,
+} from '../src/index.ts';
 
-const arn = (name: string, region = 'eu-west-1') =>
-  `arn:aws:lambda:${region}:123456789012:function:${name}`;
+const europe = {
+  region: 'EU',
+  skillFunctionArn: 'arn:skill:eu',
+  smartHomeFunctionArn: 'arn:smart-home:eu',
+} as const;
+const america = {
+  region: 'NA',
+  skillFunctionArn: 'arn:skill:na',
+  smartHomeFunctionArn: 'arn:smart-home:na',
+} as const;
+const APP_URL = 'https://azan.example';
 
 describe('buildManifest', () => {
-  it('points each half of the skill at its own function, in the matching region', () => {
-    const { manifest } = buildManifest({
-      skillFunctionArn: arn('skill'),
-      smartHomeFunctionArn: arn('smart-home'),
-    });
+  it('points each half of the skill at its own function in every region', () => {
+    const { manifest } = buildManifest([europe, america], APP_URL);
 
     expect(manifest.apis).toEqual({
       custom: {
-        endpoint: { uri: arn('skill') },
-        regions: { EU: { endpoint: { uri: arn('skill') } } },
+        endpoint: { uri: 'arn:skill:eu' },
+        regions: {
+          EU: { endpoint: { uri: 'arn:skill:eu' } },
+          NA: { endpoint: { uri: 'arn:skill:na' } },
+        },
         interfaces: [{ type: 'AUDIO_PLAYER' }],
       },
       smartHome: {
-        endpoint: { uri: arn('smart-home') },
-        regions: { EU: { endpoint: { uri: arn('smart-home') } } },
+        endpoint: { uri: 'arn:smart-home:eu' },
+        regions: {
+          EU: { endpoint: { uri: 'arn:smart-home:eu' } },
+          NA: { endpoint: { uri: 'arn:smart-home:na' } },
+        },
         protocolVersion: '3',
       },
     });
+  });
+
+  it('is listed in the languages of its regions, with our privacy policy', () => {
+    const { manifest } = buildManifest([europe], APP_URL);
+
     expect(Object.keys(manifest.publishingInformation.locales)).toEqual([
       'en-GB',
       'en-IN',
     ]);
+    expect(manifest.privacyAndCompliance.locales['en-GB']).toEqual({
+      privacyPolicyUrl: 'https://azan.example/en/privacy',
+      termsOfUseUrl: 'https://azan.example/en/terms',
+    });
+  });
+});
+
+it('has Alexa sign listeners in with us', () => {
+  const { accountLinkingRequest } = buildAccountLinking({
+    appUrl: APP_URL,
+    accountLinkingSecret: 'secret',
   });
 
-  it('refuses a region Alexa does not use', () => {
-    const elsewhere = arn('x', 'eu-central-1');
-
-    expect(() =>
-      buildManifest({ skillFunctionArn: elsewhere, smartHomeFunctionArn: elsewhere }),
-    ).toThrow("can't run in");
+  expect(accountLinkingRequest).toMatchObject({
+    type: 'AUTH_CODE',
+    accessTokenUrl: 'https://azan.example/oauth/token',
+    redirectUrls: ['https://azan.example/connect/alexa/return'],
   });
 });
 

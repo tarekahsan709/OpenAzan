@@ -1,33 +1,37 @@
+import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
+import { AWS_REGIONS } from '@openazan/adapters/amazon';
+import { readServiceConfig, type ServiceConfig } from '@openazan/config';
+import { ALEXA_REGIONS, type AlexaRegion } from '@openazan/core';
 import { z } from 'zod';
-import { parseSettings, type Settings } from './settings.ts';
 
 const environmentSchema = z.object({
-  HOMES_TABLE: z.string().min(1),
-  PLAYS_TABLE: z.string().min(1),
-  RECORDINGS_BUCKET: z.string().min(1),
-  CLIENT_SECRET_PARAMETER: z.string().min(1),
-  SETTINGS: z.string().min(1),
+  /** The encrypted parameter that holds every setting. `pnpm config:push` writes it. */
+  CONFIG_PARAMETER: z.string().min(1),
+  /** Set by AWS itself. */
+  AWS_REGION: z.string().min(1),
 });
 
-/** What the stack tells each Lambda function. */
+/** The variables the stack must give each function. */
+export type FunctionEnvironment = Omit<z.input<typeof environmentSchema>, 'AWS_REGION'>;
+
 export interface Environment {
-  readonly homesTable: string;
-  readonly playsTable: string;
-  readonly recordingsBucket: string;
-  readonly clientSecretParameter: string;
-  readonly settings: Settings;
+  readonly config: ServiceConfig;
+  /** The Alexa region this function answers. */
+  readonly alexaRegion: AlexaRegion;
 }
 
-/** The variables a function must be started with. The stack uses this to stay in step. */
-export type EnvironmentVariables = z.input<typeof environmentSchema>;
+export async function readEnvironment(
+  variables: NodeJS.ProcessEnv = process.env,
+): Promise<Environment> {
+  const { CONFIG_PARAMETER, AWS_REGION } = environmentSchema.parse(variables);
+  const alexaRegion = ALEXA_REGIONS.find((region) => AWS_REGIONS[region] === AWS_REGION);
+  if (!alexaRegion) throw new Error(`No Alexa region is served from ${AWS_REGION}`);
 
-export function readEnvironment(variables: NodeJS.ProcessEnv): Environment {
-  const parsed = environmentSchema.parse(variables);
-  return {
-    homesTable: parsed.HOMES_TABLE,
-    playsTable: parsed.PLAYS_TABLE,
-    recordingsBucket: parsed.RECORDINGS_BUCKET,
-    clientSecretParameter: parsed.CLIENT_SECRET_PARAMETER,
-    settings: parseSettings(parsed.SETTINGS),
-  };
+  const { Parameter } = await new SSMClient().send(
+    new GetParameterCommand({ Name: CONFIG_PARAMETER, WithDecryption: true }),
+  );
+  const stored = z
+    .record(z.string(), z.string())
+    .parse(JSON.parse(Parameter?.Value ?? '{}'));
+  return { config: readServiceConfig(stored), alexaRegion };
 }

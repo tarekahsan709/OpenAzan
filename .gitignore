@@ -7,6 +7,7 @@ coverage/
 .DS_Store
 
 # Your own settings and recordings stay out of the repository.
-openazan.config.json
+.env
+.env.*
+!.env.example
 recordings/
-.env*

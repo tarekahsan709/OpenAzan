@@ -2,29 +2,24 @@
   "name": "@openazan/azan-service",
   "version": "0.1.0",
   "private": true,
-  "description": "Plans azans, trips the Alexa sensor on time and plays the recording.",
+  "description": "The functions on AWS that plan azans, trip the sensor on time and answer Alexa.",
   "type": "module",
   "exports": {
     "./environment": "./src/environment.ts",
-    "./settings": "./src/settings.ts",
-    "./table-names": "./src/adapters/dynamodb/table-names.ts"
-  },
-  "scripts": {
-    "report": "node src/cli/report.ts"
+    "./handlers": "./src/handlers.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1197.0",
-    "@aws-sdk/client-s3": "^3.1197.0",
     "@aws-sdk/client-ssm": "^3.1197.0",
-    "@aws-sdk/lib-dynamodb": "^3.1197.0",
-    "@aws-sdk/s3-request-presigner": "^3.1197.0",
+    "@openazan/adapters": "workspace:*",
+    "@openazan/composition": "workspace:*",
+    "@openazan/config": "workspace:*",
+    "@openazan/core": "workspace:*",
     "@openazan/times": "workspace:*",
     "ask-sdk-core": "^2.14.0",
     "ask-sdk-model": "^1.86.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.166",
-    "dynalite": "^4.0.0"
+    "@types/aws-lambda": "^8.10.166"
   }
 }

@@ -1,3 +1,3 @@
-export { buildManifest, type SkillEndpoints } from './manifest.ts';
-export { regionOfArn, SKILL_REGIONS, type SkillRegion } from './regions.ts';
+export { buildAccountLinking } from './account-linking.ts';
+export { buildManifest, localesOf, type SkillEndpoints } from './manifest.ts';
 export { ENGLISH_VOICE_MODEL, INVOCATION_NAME } from './voice-model.ts';

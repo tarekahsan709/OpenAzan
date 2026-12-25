@@ -1,6 +1,4 @@
-import { composeService } from '../composition.ts';
+import { runPlanner } from '../handlers.ts';
+import { withService } from './with-service.ts';
 
-const { planAzans } = composeService();
-
-/** Runs every night. */
-export const handler = () => planAzans.forEveryHome();
+export const handler = withService(runPlanner);

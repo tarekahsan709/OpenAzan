@@ -15,9 +15,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "synth": "pnpm --filter @openazan/infra synth",
-    "deploy": "pnpm --filter @openazan/infra run deploy",
     "skill:render": "pnpm --filter @openazan/skill-package render",
-    "report": "pnpm --filter @openazan/azan-service report"
+    "config:check": "pnpm --filter @openazan/config run check",
+    "deploy:aws": "pnpm --filter @openazan/infra run deploy",
+    "config:push": "pnpm --filter @openazan/infra run push-config",
+    "db:migrate": "pnpm --filter @openazan/adapters db:migrate"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

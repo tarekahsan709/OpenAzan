@@ -6,6 +6,11 @@
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {
-    "render": "node src/render.ts"
+    "render": "node --env-file-if-exists=../.env src/render.ts"
+  },
+  "dependencies": {
+    "@openazan/config": "workspace:*",
+    "@openazan/core": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

@@ -4,21 +4,21 @@ import type { Linter } from 'eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
-/** Forbids imports that would point a layer of the azan service outwards. */
-function layer(
-  name: string,
-  forbidden: { group: string[]; message: string }[],
-): Linter.Config {
+/**
+ * Each package can only import what its package.json lists, which keeps the packages in order.
+ * This does the same for the two layers inside `packages/core`.
+ */
+function layerOfCore(name: string, forbidden: string[], message: string): Linter.Config {
   return {
-    files: [`services/azan/src/${name}/**/*.ts`],
+    files: [`packages/core/src/${name}/**/*.ts`],
     rules: {
-      '@typescript-eslint/no-restricted-imports': ['error', { patterns: forbidden }],
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [{ group: [...forbidden, 'node:*'], message }] },
+      ],
     },
   };
 }
-
-const outerLayers = ['**/adapters/**', '**/entrypoints/**', '**/composition.ts'];
-const vendors = ['@aws-sdk/*', 'ask-sdk-*', 'aws-lambda', 'node:*', 'zod'];
 
 export default defineConfig(
   globalIgnores(['**/cdk.out', '**/build', '**/coverage']),
@@ -41,25 +41,16 @@ export default defineConfig(
       eqeqeq: 'error',
     },
   },
-  layer('domain', [
-    {
-      group: [...outerLayers, '**/application/**', ...vendors],
-      message: 'The domain holds rules only. It depends on nothing but @openazan/times.',
-    },
-  ]),
-  layer('application', [
-    {
-      group: [...outerLayers, ...vendors],
-      message:
-        'Use cases reach the outside world through a port in application/ports.ts.',
-    },
-  ]),
-  layer('adapters', [
-    {
-      group: ['**/entrypoints/**', '**/composition.ts'],
-      message: 'Adapters implement ports. They do not know who calls them.',
-    },
-  ]),
+  layerOfCore(
+    'domain',
+    ['**/application/**'],
+    'The domain holds rules only. It depends on nothing but @openazan/times.',
+  ),
+  layerOfCore(
+    'application',
+    [],
+    'Use cases reach the outside world through a port in application/ports.ts.',
+  ),
   {
     files: ['**/test/**/*.ts'],
     rules: {
@@ -69,9 +60,10 @@ export default defineConfig(
   },
   {
     files: [
-      '**/cli/**/*.ts',
+      'infra/bin/**/*.ts',
+      'packages/adapters/src/system/console-logger.ts',
+      'packages/config/src/check.ts',
       'skill-package/src/render.ts',
-      '**/adapters/console-logger.ts',
     ],
     rules: { 'no-console': 'off' },
   },

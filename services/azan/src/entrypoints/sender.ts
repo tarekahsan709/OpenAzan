@@ -1,6 +1,4 @@
-import { composeService } from '../composition.ts';
+import { runSender } from '../handlers.ts';
+import { withService } from './with-service.ts';
 
-const { runDueAzans } = composeService();
-
-/** Runs every minute. */
-export const handler = () => runDueAzans.run();
+export const handler = withService(runSender);

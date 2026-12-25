@@ -1,11 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { App } from 'aws-cdk-lib';
-import { parseSettings } from '@openazan/azan-service/settings';
-import { AzanStack } from '../lib/azan-stack.ts';
+import { readServiceConfig } from '@openazan/config';
+import { addOpenAzan } from '../lib/openazan-app.ts';
 
-const settingsFile =
-  process.env.OPENAZAN_CONFIG ??
-  new URL('../../openazan.config.json', import.meta.url).pathname;
-const settings = parseSettings(readFileSync(settingsFile, 'utf8'));
-
-new AzanStack(new App(), 'OpenAzan', { settings });
+/** `pnpm deploy:aws` and `pnpm synth` run this, with the settings from `.env`. */
+const { alexa } = readServiceConfig(process.env);
+addOpenAzan(new App(), alexa);
