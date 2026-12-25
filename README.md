@@ -1,5 +1,9 @@
 # OpenAzan
 
+[![CI](https://github.com/tarekahsan709/OpenAzan/actions/workflows/ci.yml/badge.svg)](https://github.com/tarekahsan709/OpenAzan/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/tarekahsan709/OpenAzan/actions/workflows/codeql.yml/badge.svg)](https://github.com/tarekahsan709/OpenAzan/actions/workflows/codeql.yml)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+
 OpenAzan plays your chosen azan on Alexa speakers at every prayer time. Listeners set it up on
 a website in four steps, and can see whether each azan really played. If a speaker goes
 silent, they get one email about it.
@@ -43,27 +47,37 @@ pnpm dev
 
 ## Run your own
 
+Everything runs on one server of your own with [Coolify](https://coolify.io), or with plain Docker
+Compose. Only a small function has to be on AWS, because Alexa can't reach a smart home skill any
+other way.
+
 [docs/SETUP.md](docs/SETUP.md) goes from accounts to your first azan on a real Echo.
 [docs/OPERATIONS.md](docs/OPERATIONS.md) covers what comes after: watching it, updating it and
 fixing it.
 
 ## Find your way around
 
-| Folder                 | What it holds                                                         |
-| ---------------------- | --------------------------------------------------------------------- |
-| `packages/times`       | Prayer times for a place and a calculation rule                       |
-| `packages/core`        | The rules and use cases, without any vendor's code                    |
-| `packages/adapters`    | Connects them to Amazon, Postgres, storage, email and the city search |
-| `packages/config`      | Reads and checks every setting                                        |
-| `packages/composition` | The one place where all of the above meet                             |
-| `apps/web`             | The website and the admin panel                                       |
-| `services/azan`        | The functions on AWS: planner, sender and the two halves of the skill |
-| `skill-package`        | The skill's manifest and voice model                                  |
-| `infra`                | The AWS stacks                                                        |
-| `tools/dev`            | The pretend Amazon and everything else `pnpm dev` starts              |
+| Folder                 | What it holds                                                     |
+| ---------------------- | ----------------------------------------------------------------- |
+| `packages/times`       | Prayer times for a place and a calculation rule                   |
+| `packages/core`        | The rules and use cases, without any vendor's code                |
+| `packages/adapters`    | Connects them to Amazon, Postgres, email and the city search      |
+| `packages/config`      | Reads and checks every setting                                    |
+| `packages/composition` | The one place where all of the above meet                         |
+| `apps/web`             | The website and the admin panel                                   |
+| `services/azan`        | The azan service: planner, sender and the two halves of the skill |
+| `skill-package`        | The skill's manifest and voice model                              |
+| `infra`                | The gateway on AWS that Alexa talks to                            |
+| `tools/dev`            | The pretend Amazon and everything else `pnpm dev` starts          |
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how they fit together, and
-[CONTRIBUTING.md](CONTRIBUTING.md) how to help.
+[CONTRIBUTING.md](CONTRIBUTING.md) how to help. [CHANGELOG.md](CHANGELOG.md) lists what has
+changed.
+
+## Get help
+
+Found a mistake, or have an idea? [Open an issue](https://github.com/tarekahsan709/OpenAzan/issues/new/choose).
+If it could put listeners at risk, please [report it privately](SECURITY.md) instead.
 
 ## Thanks
 

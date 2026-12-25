@@ -58,6 +58,12 @@ export const websiteVariables = sharedVariables.extend({
   CONTACT_EMAIL: z.email(),
 });
 
+/** All that the skill's own files need. They are made on somebody's own computer. */
+export const skillVariables = websiteVariables.pick({
+  APP_URL: true,
+  ACCOUNT_LINKING_SECRET: true,
+});
+
 export type SharedVariables = z.output<typeof sharedVariables>;
 export type ServiceVariables = z.output<typeof serviceVariables>;
 export type WebsiteVariables = z.output<typeof websiteVariables>;

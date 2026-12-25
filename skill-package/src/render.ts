@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { AWS_REGIONS } from '@openazan/adapters/amazon';
-import { readWebsiteConfig } from '@openazan/config';
+import { readSkillConfig } from '@openazan/config';
 import { ALEXA_REGIONS } from '@openazan/core';
 import { buildAccountLinking } from './account-linking.ts';
 import { buildManifest, localesOf, type Gateway } from './manifest.ts';
@@ -11,7 +11,7 @@ import { ENGLISH_VOICE_MODEL } from './voice-model.ts';
  * `pnpm skill:render <the gateway's ARN> [<one more for each other region>]`
  */
 const buildFolder = new URL('../build/', import.meta.url);
-const config = readWebsiteConfig(process.env);
+const config = readSkillConfig(process.env);
 const gateways = process.argv.slice(2).map(toGateway);
 
 const files = {

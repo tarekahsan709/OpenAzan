@@ -1,23 +1,31 @@
 # Architecture
 
-Two things run. A **website** on Vercel serves listeners and admins. An **azan service** on AWS
-wakes up every minute and answers Alexa. They never call each other: both use the same rules
-and the same Postgres database, so a website that is down doesn't stop an azan.
+Two things run on your server, from one Docker image. A **website** serves listeners and admins.
+An **azan service** sends every azan on time, answers Alexa and hands out the recordings. They
+never call each other: both use the same rules, the same Postgres database and the same folder of
+recordings, so a website that is down doesn't stop an azan.
 
 ```mermaid
 flowchart LR
-  listener([Listener]) --> web[Website and admin panel]
+  listener([Listener]) --> web
   admin([Admin]) --> web
-  web --> db[(Postgres)]
-  web --> storage[(Recordings)]
-  clock[Planner and sender] --> db
-  clock -- "motion" --> alexa[Alexa]
-  alexa -- "routine opens the skill" --> skill[Skill functions]
-  skill --> db
-  skill -- "link to the recording" --> alexa
-  storage --> echo([Echo])
-  alexa --> echo
+  subgraph server [Your server]
+    web[Website and admin panel] --> db[(Postgres)]
+    web --> files[(Recordings)]
+    azan[Azan service] --> db
+    azan --> files
+  end
+  azan -- "motion" --> alexa[Alexa]
+  alexa -- "routine opens the skill" --> gateway[Gateway on AWS]
+  gateway <--> azan
+  alexa --> echo([Echo])
+  echo -- "streams the recording" --> azan
 ```
+
+Alexa can only talk to a smart home skill
+[through AWS](https://developer.amazon.com/en-US/docs/alexa/smarthome/steps-to-build-a-smart-home-skill.html).
+So one small function there, `infra/alexa-gateway.yaml`, passes on every message word for word,
+with a password that only it and the azan service know. It decides nothing, so it rarely changes.
 
 ## Packages
 
@@ -38,12 +46,12 @@ flowchart TD
 A package can only import what its `package.json` lists, which enforces this. Inside
 `packages/core`, lint keeps the `domain` layer from importing the `application` layer.
 
-| Where                  | What belongs there                                               |
-| ---------------------- | ---------------------------------------------------------------- |
-| `core/src/domain`      | What to do next for an azan, and when. Pure functions and types  |
-| `core/src/application` | Use cases, and `ports.ts`: what they need from the outside world |
-| `adapters`             | One implementation of each port, on top of a vendor's service    |
-| `composition`          | Connects use cases to adapters, for the website and the service  |
+| Where                  | What belongs there                                              |
+| ---------------------- | --------------------------------------------------------------- |
+| `core/src/domain`      | What to do next for an azan, and when. Pure functions and types |
+| `core/src/application` | Use cases, and `ports`: what they need from the outside world   |
+| `adapters`             | One implementation of each port, on top of a vendor's service   |
+| `composition`          | Connects use cases to adapters, for the website and the service |
 
 Two vendors shape the code around them, so they stay where they are used: Payload in
 `apps/web/src/admin`, and Alexa's own SDK in `services/azan/src/skill`.
@@ -78,7 +86,7 @@ sequenceDiagram
   participant L as Listener
   participant W as Website
   participant A as Amazon
-  participant S as Skill function
+  participant S as Azan service
   L->>W: Connect Alexa
   W->>A: May we turn the skill on?
   A->>L: Asks for permission
@@ -102,9 +110,9 @@ so the panel can be replaced or upgraded without touching how azans play.
 
 ## Decisions
 
-**The sender looks ahead and waits.** AWS starts an "every minute" job at any second within the
-minute. Each run therefore finds what falls due in the next 75 seconds and waits for the exact
-moment. Runs overlap by 15 seconds so nothing falls between them.
+**The sender looks ahead and waits.** A run starts every minute, but at no particular second. Each
+one finds what falls due in the next 75 seconds and waits for the exact moment. Runs overlap by 15
+seconds so nothing falls between them.
 
 **Claim, then send.** A run records a trip in the database before it tells Alexa. Only one of
 two overlapping runs can do that, so an azan never starts twice. If the message is then lost,
@@ -125,8 +133,9 @@ play a prayer twice or skip one.
 an outage of the website silence people. Every use is checked against the database, so
 deleting an account still takes effect at once.
 
-**Functions open their own database connections.** AWS freezes a function between requests,
-which breaks idle connections, so each request opens a new one and closes it.
+**A restart loses nothing.** Every step of an azan is in the database, so whoever starts next
+carries on from there. While the azan service restarts, the gateway keeps trying for as long as
+Alexa is willing to wait.
 
 **State lives in the address.** Setup, the city search and a running test all work through links
 and forms. Back, reload and a slow phone behave as people expect, and there is little
@@ -134,7 +143,7 @@ JavaScript to go wrong.
 
 **The stand-ins are tested too.** The in-memory stores for listeners, speakers, links and plays
 pass the same tests as the Postgres ones, so the fast tests can be trusted. The pretend Amazon
-in `tools/dev` drives the real handlers.
+in `tools/dev` runs beside the real service and talks to it as Alexa would.
 
 **In the far north, the sun may not rise or set.** Prayer times then follow the nearest latitude
 where it does, so there are always five. Local mosques may do it differently.

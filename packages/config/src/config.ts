@@ -2,6 +2,7 @@ import type { AlexaRegion } from '@openazan/core';
 import { z } from 'zod';
 import {
   serviceVariables,
+  skillVariables,
   websiteVariables,
   type SharedVariables,
   type WebsiteVariables,
@@ -53,6 +54,8 @@ export interface WebsiteConfig extends SharedConfig {
   readonly operator: { readonly name: string; readonly contactEmail: string };
 }
 
+export type SkillConfig = Pick<WebsiteConfig, 'appUrl' | 'accountLinkingSecret'>;
+
 /** Raised at startup with every mistake listed, so they can be fixed in one go. */
 export class ConfigError extends Error {
   override readonly name = 'ConfigError';
@@ -68,7 +71,12 @@ export function readWebsiteConfig(variables: Variables): WebsiteConfig {
   return { ...toSharedConfig(parsed), ...toWebsiteOnlyConfig(parsed) };
 }
 
-function parse<Output extends SharedVariables>(
+export function readSkillConfig(variables: Variables): SkillConfig {
+  const parsed = parse(skillVariables, variables);
+  return { appUrl: parsed.APP_URL, accountLinkingSecret: parsed.ACCOUNT_LINKING_SECRET };
+}
+
+function parse<Output extends Pick<SharedVariables, 'APP_URL'>>(
   schema: z.ZodType<Output>,
   variables: Variables,
 ): Output {
@@ -86,17 +94,19 @@ function parse<Output extends SharedVariables>(
 const EXAMPLE_SECRET = 'only-for-development';
 
 /** What development needs would let anyone in, so it must never be reachable from outside. */
-function assertSafe(variables: SharedVariables): void {
+function assertSafe(variables: Pick<SharedVariables, 'APP_URL'>): void {
   if (isLocal(variables.APP_URL)) return;
-  if (variables.PRETEND_SERVICES_URL) {
+  if ('PRETEND_SERVICES_URL' in variables) {
     throw new ConfigError(
       'PRETEND_SERVICES_URL works only while APP_URL is on localhost',
     );
   }
-  for (const [name, value] of Object.entries(variables)) {
-    const isInsecure = name.endsWith('_URL') && String(value).startsWith('http://');
-    if (isInsecure) throw new ConfigError(`${name} must start with https://`);
-    if (typeof value === 'string' && value.includes(EXAMPLE_SECRET)) {
+  for (const [name, value] of Object.entries<unknown>(variables)) {
+    if (typeof value !== 'string') continue;
+    if (name.endsWith('_URL') && value.startsWith('http://')) {
+      throw new ConfigError(`${name} must start with https://`);
+    }
+    if (value.includes(EXAMPLE_SECRET)) {
       throw new ConfigError(`${name} is still the example. Make one of your own`);
     }
   }

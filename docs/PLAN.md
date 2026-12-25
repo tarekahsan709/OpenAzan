@@ -9,7 +9,7 @@ OpenAzan is a free, open-source web app that plays your chosen azan on an Echo a
 The main choices in this plan:
 
 - **One hosted service for everyone.** Listeners install nothing at home and need no developer account.
-- **Build on Payload, hosted on Vercel.** It already has the admin panel, sign-in and file uploads.
+- **Build on Payload, on our own server.** Payload already has the admin panel, sign-in and file uploads. Coolify runs everything from one Docker image.
 - **Trigger the azan with a virtual motion sensor.** Two live Alexa azan services already work this way.
 - **Prove every azan played.** The Echo reports back, and the listener gets an alert when it doesn’t.
 
@@ -68,13 +68,29 @@ The admin panel has four pages:
 
 ## Architecture
 
-The website and the azan service are separate. They share only the database and the recordings, so a website outage can’t silence an azan.
+The website and the azan service are separate programs on one server. They share only the database and the recordings, so a website outage can’t silence an azan.
 
-![Architecture. The website on Vercel holds the listener app and admin panel. It writes to a Postgres database and to recordings on Cloudflare R2. The azan service on AWS holds the planner, sender and Alexa skill. At each prayer the sender trips the sensor, the routine opens the skill, the skill starts playback, and the Echo streams the recording.](images/architecture.png)
+```mermaid
+flowchart LR
+  listener([Listener]) --> web
+  admin([Admin]) --> web
+  subgraph server [Our server, run by Coolify]
+    web[Website and admin panel] --> db[(Postgres)]
+    web --> files[(Recordings)]
+    azan[Azan service] --> db
+    azan --> files
+  end
+  azan -- "motion" --> alexa[Alexa]
+  alexa -- "routine opens the skill" --> gateway[Gateway on AWS]
+  gateway <--> azan
+  alexa --> echo([Echo])
+  echo -- "streams the recording" --> azan
+```
 
 - **One language throughout.** Use TypeScript for the website, the azan service and the skill.
 - **One skill does both jobs.** Amazon allows a [combined skill](https://developer.amazon.com/en-US/docs/alexa/smarthome/about-mcs.html): the smart home half provides the sensor, and the custom half plays the audio.
-- **AWS is required for the skill.** Alexa smart home skills [run on AWS Lambda](https://developer.amazon.com/es-ES/docs/alexa/smarthome/wwa-skill-requirements.html), in each Alexa region we support. A listener’s sensor events must go to [the gateway for their region](https://developer.amazon.com/docs/alexaplus/smarthome/send-events.html), so we store that region.
+- **AWS holds one small function.** Alexa smart home skills [need AWS Lambda](https://developer.amazon.com/es-ES/docs/alexa/smarthome/wwa-skill-requirements.html). Ours only passes Alexa’s messages on to our server, with a password, and is set up once in each Alexa region we support. A listener’s sensor events must go to [the gateway for their region](https://developer.amazon.com/docs/alexaplus/smarthome/send-events.html), so we store that region.
+- **Every version is tested before it goes out.** A push to `main` runs all checks, starts the Docker image the way the server does, publishes it, and asks Coolify to deploy it.
 - **Linking can start on our website.** Amazon supports [account linking from a site](https://developer.amazon.com/en-US/docs/alexa/account-linking/app-to-app-account-linking-starting-from-your-app.html), which requires us to run a small OAuth server. An established library answers Alexa’s token requests.
 - **Recordings play as streams.** Alexa’s audio player takes [MP3 or AAC over HTTPS](https://developer.amazon.com/en-US/docs/alexa/custom-skills/use-long-form-audio.html). It also tells the skill when playback starts, which is how we confirm each azan.
 
@@ -84,15 +100,16 @@ One repository holds everything, so the website and the azan service share the s
 
 ```text
 apps/web              Listener app and Payload admin panel (Next.js)
-services/azan         Planner, sender and Alexa skill (AWS Lambda)
+services/azan         Azan service: planner, sender and Alexa skill
 packages/times        Prayer times for a place and a rule
 packages/core         The rules and use cases, with no vendor in sight
-packages/adapters     Amazon, Postgres, storage, email and city search
+packages/adapters     Amazon, Postgres, email and city search
 packages/config       Every setting, checked at startup
 packages/composition  Where all of these meet
 skill-package         Alexa skill manifest and voice model
-infra                 AWS setup
+infra                 The gateway on AWS that Alexa talks to
 tools/dev             A pretend Amazon and Echos for development
+compose.yaml          What runs on the server
 docs                  This plan and the guides
 ```
 
@@ -117,7 +134,7 @@ Payload is the best base because its admin panel already covers most of the admi
 Every azan is planned ahead as a stored record, so a restart can’t lose it and every miss is visible. The goal is to start within one minute of the prayer time.
 
 1. The planner keeps the next three days planned for every listener, with times stored in UTC. It runs every ten minutes, and at once when someone connects Alexa or changes city.
-2. The sender runs every minute, looks 75 seconds ahead and waits for the exact prayer time. It then reports motion `DETECTED` to Alexa. AWS only promises to start a job [at some point within its minute](https://docs.aws.amazon.com/scheduler/latest/UserGuide/schedule-types.html), so waiting is what keeps the azan on time.
+2. The sender runs every minute, looks 75 seconds ahead and waits for the exact prayer time. It then reports motion `DETECTED` to Alexa. Waiting is what keeps the azan on time to the second.
 3. It reports `NOT_DETECTED` afterwards. Amazon asks for [at least 30 seconds](https://developer.amazon.com/en-US/docs/alexa/device-apis/alexa-motionsensor.html) between the two.
 4. The routine opens the skill, which starts the right recording at once. If someone opens the skill at any other time, it says when the next prayer is.
 5. When Alexa sends `PlaybackStarted`, the play is marked as played for that Echo.
@@ -166,7 +183,7 @@ The code for all five phases is written and tested against a pretend Amazon. Wha
 | 2. Admin | Invitations, two-factor sign-in, recordings, timing with preview, planner | Times match published timetables for 10 cities, including far-north ones |
 | 3. Listener | Sign-in and consent, city, Alexa linking, routine, a test the Echo confirms, speaker naming, English and Arabic | Five people who have never seen it finish setup without help, and a native speaker has read the Arabic |
 | 4. Trust | Play history, retry, email alerts, dashboard, health address for an outside monitor | Unplugging a real Echo alerts the listener within five minutes, and stopping the sender alerts the admin |
-| 5. Launch | Guides, licence, skill listing, automatic checks | The privacy policy is checked, the skill is certified, and someone else has deployed a copy from the guide |
+| 5. Launch | Guides, licence, skill listing, Docker image, automatic checks and deployment | The privacy policy is checked, the skill is certified, and someone else has deployed a copy from the guide |
 
 **Don’t invite listeners if Alexa+ is unreliable.** In that case, change the trigger or the skill design first. Alexa+ isn’t offered in every country, so check that the test account can get it.
 
@@ -180,20 +197,17 @@ The biggest risk is Amazon changing how Alexa opens skills, because the whole pr
 | --- | --- | --- |
 | Alexa+ sends requests elsewhere | A radio skill maker reports [spoken “play” requests often failing](https://radioservers.com/featured/alexa-legacy-skills/); opening a skill by name works best | Prefer the routine’s Skills action, and compare it with a typed “open azan caller” during the first week |
 | Routine link can’t be copied | MAWAQIT offers one, but how it works isn’t published | Test it in the first week; written steps are in place until then |
-| No free Alexa hosting | [New Alexa-hosted skills ended](https://developer.amazon.com/en-US/docs/alexa/ask-overviews/deprecated-features.html) on December 8, 2026 | Run the skill on our own AWS account |
+| No free Alexa hosting | [New Alexa-hosted skills ended](https://developer.amazon.com/en-US/docs/alexa/ask-overviews/deprecated-features.html) on December 8, 2026 | One small function on our own AWS account. Its [free tier](https://developer.amazon.com/docs/alexa/custom-skills/host-a-custom-skill-as-an-aws-lambda-function.html) covers a million requests a month |
 | Certification is refused | The sensor isn’t a physical device, though MAWAQIT and Daily Adhan offer the same kind | Submit early, with clear instructions for the testers |
+| One server runs everything | If it goes down, so does every azan until it is back | An outside monitor alerts the admin, the database is backed up elsewhere, and a new server needs only the backup and the settings |
 | Recording rights | A recitation can belong to the muezzin or broadcaster | Require a rights note before a recording can be published |
 | Prayer times differ from the local mosque | Calculated times are estimates | Say on the website that the mosque’s timetable comes first, and let the admin set offsets |
 
 ### Costs that grow with listeners
 
-Audio traffic is the one to watch. A four-minute azan at 128 kbps is about 3.8 MB, so one Echo uses about 580 MB a month and 1,000 use about 580 GB.
+The server has a fixed price, so audio traffic is the one thing to watch. A four-minute azan at 128 kbps is about 3.8 MB, so one Echo uses about 580 MB a month and 1,000 use about 580 GB. Many providers, such as [OVHcloud](https://www.ovhcloud.com/en-ca/vps/unmetered-vps/), don’t limit traffic, but check yours.
 
-Store recordings on Cloudflare R2, which [doesn’t charge for downloads](https://developers.cloudflare.com/r2/pricing/). Any storage that speaks the S3 protocol works too.
-
-Run the every-minute check on AWS, not Vercel. Vercel’s free plan runs schedules [at most every 15 minutes](https://vercel.com/docs/schedules/limits), which is too coarse for prayer times.
-
-The sender uses the database every minute, so a database that charges by running time never rests. [Neon’s free plan](https://neon.com/faqs/free-plan-limits-and-quotas) includes 100 compute hours a month, and its smallest size needs about 180.
+The moment matters as much as the month. Everyone in a city hears Maghrib together, and 1,000 Echos at 128 kbps need 128 Mbit/s at once.
 
 ## Google Home and Apple Home later
 
@@ -205,8 +219,8 @@ Check this again before starting, because both platforms change often.
 
 ## Decisions needed
 
-Three are settled: one default calculation method with exceptions by country, an English-only skill, and the MIT licence for now. The rest are yours to make before launch.
+Four are settled: one default calculation method with exceptions by country, an English-only skill, the MIT licence for now, and hosting on our own server with Coolify. The rest are yours to make before launch.
 
-- [ ] **Accounts:** who owns the Amazon developer and AWS accounts? Suggested: a project account, not a personal one.
+- [ ] **Accounts:** who owns the Amazon developer and AWS accounts? Until the skill is public, an Echo only plays it if it uses the developer’s own Amazon account, or one invited as a tester. So start with the account your Echo uses.
 - [ ] **Name:** is OpenAzan free as a domain? A quick web search found no app with that exact name, but it hasn’t been checked properly.
 - [ ] **Voice name:** what do people say to open the skill? It can’t be “open azan”, because Amazon [bans launch words](https://developer.amazon.com/en-US/docs/alexa/custom-skills/choose-the-invocation-name-for-a-custom-skill.html) such as “open” in a skill’s spoken name. The code uses “azan caller”. It can’t change after launch.

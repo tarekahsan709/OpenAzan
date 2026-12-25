@@ -2,7 +2,7 @@ import {
   ACCOUNT_LINKING_CLIENT_ID,
   ACCOUNT_LINKING_SCOPE,
   linkingReturnUrl,
-  type WebsiteConfig,
+  type SkillConfig,
 } from '@openazan/config';
 
 /**
@@ -10,9 +10,7 @@ import {
  * our client.
  * https://developer.amazon.com/docs/alexa/smapi/account-linking-schemas.html
  */
-export function buildAccountLinking(
-  config: Pick<WebsiteConfig, 'appUrl' | 'accountLinkingSecret'>,
-) {
+export function buildAccountLinking(config: SkillConfig) {
   return {
     accountLinkingRequest: {
       type: 'AUTH_CODE',

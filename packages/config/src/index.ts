@@ -1,9 +1,11 @@
 export {
   ConfigError,
   readServiceConfig,
+  readSkillConfig,
   readWebsiteConfig,
   type ServiceConfig,
   type SharedConfig,
+  type SkillConfig,
   type WebsiteConfig,
 } from './config.ts';
 export {
