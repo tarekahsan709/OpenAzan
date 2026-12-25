@@ -1,0 +1,21 @@
+{
+  "name": "@openazan/infra",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The AWS stack that runs the azan service.",
+  "type": "module",
+  "scripts": {
+    "synth": "cdk synth --quiet",
+    "deploy": "cdk deploy --outputs-file cdk-outputs.json"
+  },
+  "dependencies": {
+    "@openazan/azan-service": "workspace:*",
+    "@openazan/skill-package": "workspace:*",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.1152.0",
+    "esbuild": "^0.28.2"
+  }
+}
