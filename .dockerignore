@@ -1,8 +1,9 @@
 **/node_modules
 **/.next
-**/test
-**/test-results
-**/e2e
+*/*/test
+*/*/test-results
+apps/web/e2e
+skill-package/test
 .dev
 .env
 .git
