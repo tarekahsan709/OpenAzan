@@ -1,0 +1,12 @@
+node_modules/
+cdk.out/
+cdk-outputs.json
+skill-package/build/
+coverage/
+*.log
+.DS_Store
+
+# Your own settings and recordings stay out of the repository.
+openazan.config.json
+recordings/
+.env*

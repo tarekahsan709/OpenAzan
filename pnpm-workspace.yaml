@@ -1,0 +1,10 @@
+packages:
+  - packages/*
+  - services/*
+  - skill-package
+  - infra
+
+# Only these packages may run install scripts.
+allowBuilds:
+  esbuild: true
+  classic-level: false
