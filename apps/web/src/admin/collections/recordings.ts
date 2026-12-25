@@ -8,6 +8,7 @@ import {
 } from 'payload';
 import { isAdmin } from '../access.ts';
 import type { Recording } from '../payload-types.ts';
+import { changedByField, noteWhoChanged } from '../publishing/changed-by.ts';
 import { publishAzan } from '../publishing/publish-azan.ts';
 import {
   inspectRecording,
@@ -19,6 +20,7 @@ export const Recordings: CollectionConfig = {
   slug: 'recordings',
   admin: {
     group: 'Azan',
+    hideAPIURL: true,
     useAsTitle: 'title',
     defaultColumns: ['title', 'length', 'updatedAt'],
     description: 'Upload your recordings here, then choose which ones play under Azan.',
@@ -28,9 +30,13 @@ export const Recordings: CollectionConfig = {
     // The one format every Echo plays.
     mimeTypes: ['audio/mpeg'],
     hideRemoveFile: true,
+    // One at a time, because each needs its own title and permission.
+    bulkUpload: false,
+    pasteURL: false,
   },
   hooks: {
     beforeValidate: [checkFile],
+    beforeChange: [noteWhoChanged],
     afterChange: [publishAgainIfOnAir],
     beforeDelete: [refuseIfOnAir],
   },
@@ -63,6 +69,7 @@ export const Recordings: CollectionConfig = {
       type: 'text',
       admin: { readOnly: true, position: 'sidebar', description: 'Minutes and seconds.' },
     },
+    changedByField,
   ],
 };
 

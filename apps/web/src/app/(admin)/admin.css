@@ -139,3 +139,8 @@
   background: var(--theme-error-600);
   color: #fff;
 }
+
+/* `refuseRestoring` says why. */
+.restore-version {
+  display: none;
+}

@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres';
+import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -23,6 +23,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   	"title" varchar NOT NULL,
   	"rights" varchar NOT NULL,
   	"length" varchar,
+  	"changed_by" varchar,
   	"_objectkey" varchar,
   	"updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
   	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
@@ -116,7 +117,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   
   CREATE TABLE "admin"."azan" (
   	"id" serial PRIMARY KEY NOT NULL,
-  	"standard_id" integer NOT NULL,
+  	"standard_id" integer,
   	"fajr_id" integer,
   	"changed_by" varchar,
   	"updated_at" timestamp(3) with time zone,
@@ -125,7 +126,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   
   CREATE TABLE "admin"."_azan_v" (
   	"id" serial PRIMARY KEY NOT NULL,
-  	"version_standard_id" integer NOT NULL,
+  	"version_standard_id" integer,
   	"version_fajr_id" integer,
   	"version_changed_by" varchar,
   	"version_updated_at" timestamp(3) with time zone,
@@ -246,7 +247,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "_timing_v_version_countries_order_idx" ON "admin"."_timing_v_version_countries" USING btree ("_order");
   CREATE INDEX "_timing_v_version_countries_parent_id_idx" ON "admin"."_timing_v_version_countries" USING btree ("_parent_id");
   CREATE INDEX "_timing_v_created_at_idx" ON "admin"."_timing_v" USING btree ("created_at");
-  CREATE INDEX "_timing_v_updated_at_idx" ON "admin"."_timing_v" USING btree ("updated_at");`);
+  CREATE INDEX "_timing_v_updated_at_idx" ON "admin"."_timing_v" USING btree ("updated_at");`)
 }
 
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
@@ -281,5 +282,5 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TYPE "admin"."enum__timing_v_version_countries_high_latitude";
   DROP TYPE "admin"."enum__timing_v_version_method";
   DROP TYPE "admin"."enum__timing_v_version_asr";
-  DROP TYPE "admin"."enum__timing_v_version_high_latitude";`);
+  DROP TYPE "admin"."enum__timing_v_version_high_latitude";`)
 }

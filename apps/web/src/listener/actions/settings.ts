@@ -22,6 +22,11 @@ export async function saveAlerts(form: FormData): Promise<void> {
   return backToSettings({ saved: '1' });
 }
 
+export async function disconnectAlexa(): Promise<void> {
+  await website.accounts.disconnectAlexa(await requireListenerId());
+  return backToSettings({ saved: '1' });
+}
+
 export async function changeLanguage(form: FormData): Promise<void> {
   const listenerId = await requireListenerId();
   const locale = z.enum(LOCALES).parse(form.get('locale'));

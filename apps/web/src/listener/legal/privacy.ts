@@ -32,7 +32,7 @@ export const PRIVACY: Readonly<Record<Locale, LegalText>> = {
         title: 'Who else is involved',
         paragraphs: [
           'Amazon, for signing in, for Alexa and for running part of the service. Amazon also has its own agreement with you.',
-          'The companies that host this website and its database and send our emails. They handle data only on our instructions.',
+          'The companies that host this website, its database and the recordings, and send our emails. They handle data only on our instructions. The one with the recordings sees the internet address of your home when an Echo plays one.',
           'Open-Meteo, which looks up cities. It receives the name you type, or the city your internet connection seems to come from, but nothing that says who you are.',
         ],
       },
@@ -76,7 +76,7 @@ export const PRIVACY: Readonly<Record<Locale, LegalText>> = {
         title: 'من يشارك في الخدمة',
         paragraphs: [
           'أمازون، لتسجيل الدخول ولأليكسا ولتشغيل جزء من الخدمة، ولها اتفاق خاص بها معك.',
-          'الشركات التي تستضيف هذا الموقع وقاعدة بياناته وترسل رسائلنا، ولا تتعامل مع البيانات إلا بتعليمات منا.',
+          'الشركات التي تستضيف هذا الموقع وقاعدة بياناته والتسجيلات وترسل رسائلنا، ولا تتعامل مع البيانات إلا بتعليمات منا. وترى الشركة التي تحفظ التسجيلات عنوان الإنترنت لمنزلك عندما يشغّل جهاز Echo أحدها.',
           'خدمة Open-Meteo التي تبحث عن المدن. يصلها الاسم الذي تكتبه، أو المدينة التي يبدو أن اتصالك بالإنترنت يأتي منها، ولا يصلها ما يدل على هويتك.',
         ],
       },

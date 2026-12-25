@@ -105,7 +105,7 @@
       "title": "Connect Alexa",
       "text": "Amazon will ask whether OpenAzan may turn on its skill for you. Sign in there with the account your Echo uses.",
       "connect": "Connect Alexa",
-      "waiting": "Finishing the connection. This takes a few seconds.",
+      "waiting": "Finishing the connection. This takes a few seconds. If nothing changes within a minute, connect again.",
       "problem": "Alexa couldn’t be connected. Please try again. If it keeps failing, find OpenAzan in the Alexa app under Skills and turn it on there."
     },
     "routine": {
@@ -116,7 +116,8 @@
       "title": "It works. Which Echo was that?",
       "text": "Alexa doesn’t tell us what your speakers are called, so give this one a name you’ll recognise."
     },
-    "changeCity": "Change city"
+    "changeCity": "Change city",
+    "today": "Today in {city}"
   },
   "city": {
     "help": "We use it to work out your prayer times. We keep the city, never your address.",
@@ -207,13 +208,16 @@
     "languageHelp": "For this website and our emails. The skill itself speaks English.",
     "saveLanguage": "Save language",
     "alexaTitle": "Alexa",
-    "alexaLinked": "Connected. To disconnect, turn the OpenAzan skill off in the Alexa app.",
+    "alexaLinked": "Connected.",
+    "disconnectTitle": "Disconnect Alexa",
+    "disconnectText": "This turns the OpenAzan skill off, so the azan stops on every Echo. Your account stays, and you can connect again at any time.",
+    "disconnect": "Disconnect",
     "alexaUnlinked": "Not connected, so no azan plays.",
     "reconnect": "Connect again",
     "dataTitle": "Your data",
     "download": "Download my data",
     "deleteTitle": "Delete account",
-    "deleteText": "This deletes your account, your speakers and your history at once, and the azan stops. It can’t be undone. Afterwards, delete the routine in the Alexa app.",
+    "deleteText": "This deletes your account, your speakers and your history at once, turns the skill off, and the azan stops. It can’t be undone. Afterwards, delete the routine in the Alexa app.",
     "deleteConfirm": "I understand",
     "delete": "Delete my account",
     "deleted": "Your account and everything in it has been deleted."

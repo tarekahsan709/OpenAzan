@@ -42,7 +42,8 @@ export default defineConfig({
     url: 'http://localhost:3000/en',
     env: { ...exampleSettings, DEV_DATA_FOLDER: mkdtempSync(`${tmpdir()}/openazan-`) },
     timeout: 120_000,
-    reuseExistingServer: !process.env.CI,
+    // Never a server that is already running, because that one may use your own settings.
+    reuseExistingServer: false,
     gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
   },
 });

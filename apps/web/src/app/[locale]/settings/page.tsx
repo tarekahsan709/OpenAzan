@@ -4,7 +4,12 @@ import { PRAYERS } from '@openazan/times';
 import { Link } from '@/i18n/navigation.ts';
 import { LANGUAGE_NAMES, routing } from '@/i18n/routing.ts';
 import { deleteAccount } from '@/listener/actions/account.ts';
-import { changeLanguage, saveAlerts, savePrayers } from '@/listener/actions/settings.ts';
+import {
+  changeLanguage,
+  disconnectAlexa,
+  saveAlerts,
+  savePrayers,
+} from '@/listener/actions/settings.ts';
 import { Page } from '@/listener/layout/page.tsx';
 import { LanguageSelect } from '@/listener/settings/language-select.tsx';
 import { buttonClass } from '@/listener/ui/button.tsx';
@@ -91,7 +96,14 @@ export default async function SettingsPage({
 
       <Section title={t('settings.alexaTitle')}>
         <p>{isLinked ? t('settings.alexaLinked') : t('settings.alexaUnlinked')}</p>
-        {!isLinked && (
+        {isLinked ? (
+          <Disclosure summary={t('settings.disconnectTitle')}>
+            <p>{t('settings.disconnectText')}</p>
+            <form action={disconnectAlexa}>
+              <SubmitButton look="danger">{t('settings.disconnect')}</SubmitButton>
+            </form>
+          </Disclosure>
+        ) : (
           <Link href="/setup" className={`justify-self-start ${buttonClass()}`}>
             {t('settings.reconnect')}
           </Link>

@@ -5,7 +5,7 @@ import type { Admin } from '../src/admin/payload-types.ts';
 const adminWith = (totpSecret: string | null) => ({ totpSecret }) as Admin;
 
 describe("an admin's second factor", () => {
-  it('can be set up, and removed again', () => {
+  it('can be set up, and cleared', () => {
     const added = { data: { totpSecret: 'NEW' }, originalDoc: adminWith(null) };
     const removed = { data: { totpSecret: null }, originalDoc: adminWith('OLD') };
 

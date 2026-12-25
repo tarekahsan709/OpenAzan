@@ -16,7 +16,7 @@ export function SiteHeader({ isSignedIn }: { isSignedIn: boolean }) {
       >
         {t('skipToContent')}
       </a>
-      <Link href={isSignedIn ? '/home' : '/'} className="no-underline">
+      <Link href={isSignedIn ? '/home' : '/'} className="flex min-h-11 items-center">
         <Brand name={t('name')} />
       </Link>
       <nav className="flex items-center gap-5">

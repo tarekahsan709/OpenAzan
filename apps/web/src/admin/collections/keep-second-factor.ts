@@ -7,8 +7,8 @@ type Change = Pick<
 >;
 
 /**
- * A second factor can be removed by whoever holds it, but never swapped for another. The TOTP
- * plugin checks this as well, but takes a failed database query for a missing second factor.
+ * Nobody can swap the second factor of an account for another. The TOTP plugin checks this as
+ * well, but takes a failed database query for a missing second factor.
  */
 export function keepSecondFactor({ data, originalDoc }: Change): Partial<Admin> {
   const current = originalDoc?.totpSecret;

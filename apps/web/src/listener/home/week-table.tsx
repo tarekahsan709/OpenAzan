@@ -1,4 +1,4 @@
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { PRAYERS } from '@openazan/times';
 import type { WeekDay, WeekState } from './week.ts';
 
@@ -14,7 +14,6 @@ const LEGEND = ['played', 'partly', 'missed'] as const;
 
 export function WeekTable({ days }: { days: readonly WeekDay[] }) {
   const t = useTranslations();
-  const format = useFormatter();
   return (
     <div className="grid gap-4">
       <table className="w-full table-fixed text-center">
@@ -29,7 +28,7 @@ export function WeekTable({ days }: { days: readonly WeekDay[] }) {
                 scope="col"
                 className="py-2 text-sm font-medium sm:text-base"
               >
-                {format.dateTime(new Date(date), { timeZone: 'UTC', weekday: 'short' })}
+                <DayName date={new Date(date)} />
               </th>
             ))}
           </tr>
@@ -59,6 +58,18 @@ export function WeekTable({ days }: { days: readonly WeekDay[] }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Arabic has no short names for the days that would fit, so it uses their first letters. */
+function DayName({ date }: { date: Date }) {
+  const format = useFormatter();
+  const nameAs = (weekday: 'long' | 'short' | 'narrow') =>
+    format.dateTime(date, { timeZone: 'UTC', weekday });
+  return (
+    <abbr title={nameAs('long')} className="no-underline">
+      {nameAs(useLocale() === 'ar' ? 'narrow' : 'short')}
+    </abbr>
   );
 }
 

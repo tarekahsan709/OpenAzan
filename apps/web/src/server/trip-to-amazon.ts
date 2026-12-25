@@ -3,6 +3,7 @@ import type { AmazonScope, LoginWithAmazon } from '@openazan/adapters/amazon';
 import { routing } from '@/i18n/routing.ts';
 import { randomToken } from './account-linking/codes.ts';
 import { readSession, type Trip } from './session.ts';
+import { website } from './website.ts';
 
 const TRIP_LASTS_MS = 10 * 60_000;
 
@@ -54,5 +55,9 @@ export async function returnFromAmazon(
   if (!isExpected) return { kind: 'unexpected', locale };
 
   const code = parameters.get('code');
-  return code ? { kind: 'agreed', code, locale } : { kind: 'declined', locale };
+  if (code) return { kind: 'agreed', code, locale };
+  const error = parameters.get('error') ?? 'no code';
+  if (error === 'access_denied') return { kind: 'declined', locale };
+  website.ports.logger.error('Amazon could not ask the visitor', new Error(error));
+  return { kind: 'unexpected', locale };
 }

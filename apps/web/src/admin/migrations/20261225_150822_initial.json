@@ -30,6 +30,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "changed_by": {
+          "name": "changed_by",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "_objectkey": {
           "name": "_objectkey",
           "type": "varchar",
@@ -232,8 +238,12 @@
           "tableFrom": "admins_sessions",
           "tableTo": "admins",
           "schemaTo": "admin",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -680,8 +690,12 @@
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "payload_locked_documents",
           "schemaTo": "admin",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -690,8 +704,12 @@
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "recordings",
           "schemaTo": "admin",
-          "columnsFrom": ["recordings_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "recordings_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -700,8 +718,12 @@
           "tableFrom": "payload_locked_documents_rels",
           "tableTo": "admins",
           "schemaTo": "admin",
-          "columnsFrom": ["admins_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "admins_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -906,8 +928,12 @@
           "tableFrom": "payload_preferences_rels",
           "tableTo": "payload_preferences",
           "schemaTo": "admin",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -916,8 +942,12 @@
           "tableFrom": "payload_preferences_rels",
           "tableTo": "admins",
           "schemaTo": "admin",
-          "columnsFrom": ["admins_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "admins_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1018,7 +1048,7 @@
           "name": "standard_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "fajr_id": {
           "name": "fajr_id",
@@ -1083,8 +1113,12 @@
           "tableFrom": "azan",
           "tableTo": "recordings",
           "schemaTo": "admin",
-          "columnsFrom": ["standard_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "standard_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1093,8 +1127,12 @@
           "tableFrom": "azan",
           "tableTo": "recordings",
           "schemaTo": "admin",
-          "columnsFrom": ["fajr_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "fajr_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1119,7 +1157,7 @@
           "name": "version_standard_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "version_fajr_id": {
           "name": "version_fajr_id",
@@ -1228,8 +1266,12 @@
           "tableFrom": "_azan_v",
           "tableTo": "recordings",
           "schemaTo": "admin",
-          "columnsFrom": ["version_standard_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "version_standard_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -1238,8 +1280,12 @@
           "tableFrom": "_azan_v",
           "tableTo": "recordings",
           "schemaTo": "admin",
-          "columnsFrom": ["version_fajr_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "version_fajr_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -1376,8 +1422,12 @@
           "tableFrom": "timing_countries",
           "tableTo": "timing",
           "schemaTo": "admin",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1615,8 +1665,12 @@
           "tableFrom": "_timing_v_version_countries",
           "tableTo": "_timing_v",
           "schemaTo": "admin",
-          "columnsFrom": ["_parent_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1772,7 +1826,10 @@
     "admin.enum_admins_role": {
       "name": "enum_admins_role",
       "schema": "admin",
-      "values": ["owner", "editor"]
+      "values": [
+        "owner",
+        "editor"
+      ]
     },
     "admin.enum_timing_countries_country": {
       "name": "enum_timing_countries_country",
@@ -2050,12 +2107,19 @@
     "admin.enum_timing_countries_asr": {
       "name": "enum_timing_countries_asr",
       "schema": "admin",
-      "values": ["standard", "hanafi"]
+      "values": [
+        "standard",
+        "hanafi"
+      ]
     },
     "admin.enum_timing_countries_high_latitude": {
       "name": "enum_timing_countries_high_latitude",
       "schema": "admin",
-      "values": ["seventh-of-the-night", "middle-of-the-night", "twilight-angle"]
+      "values": [
+        "seventh-of-the-night",
+        "middle-of-the-night",
+        "twilight-angle"
+      ]
     },
     "admin.enum_timing_method": {
       "name": "enum_timing_method",
@@ -2078,12 +2142,19 @@
     "admin.enum_timing_asr": {
       "name": "enum_timing_asr",
       "schema": "admin",
-      "values": ["standard", "hanafi"]
+      "values": [
+        "standard",
+        "hanafi"
+      ]
     },
     "admin.enum_timing_high_latitude": {
       "name": "enum_timing_high_latitude",
       "schema": "admin",
-      "values": ["seventh-of-the-night", "middle-of-the-night", "twilight-angle"]
+      "values": [
+        "seventh-of-the-night",
+        "middle-of-the-night",
+        "twilight-angle"
+      ]
     },
     "admin.enum__timing_v_version_countries_country": {
       "name": "enum__timing_v_version_countries_country",
@@ -2361,12 +2432,19 @@
     "admin.enum__timing_v_version_countries_asr": {
       "name": "enum__timing_v_version_countries_asr",
       "schema": "admin",
-      "values": ["standard", "hanafi"]
+      "values": [
+        "standard",
+        "hanafi"
+      ]
     },
     "admin.enum__timing_v_version_countries_high_latitude": {
       "name": "enum__timing_v_version_countries_high_latitude",
       "schema": "admin",
-      "values": ["seventh-of-the-night", "middle-of-the-night", "twilight-angle"]
+      "values": [
+        "seventh-of-the-night",
+        "middle-of-the-night",
+        "twilight-angle"
+      ]
     },
     "admin.enum__timing_v_version_method": {
       "name": "enum__timing_v_version_method",
@@ -2389,12 +2467,19 @@
     "admin.enum__timing_v_version_asr": {
       "name": "enum__timing_v_version_asr",
       "schema": "admin",
-      "values": ["standard", "hanafi"]
+      "values": [
+        "standard",
+        "hanafi"
+      ]
     },
     "admin.enum__timing_v_version_high_latitude": {
       "name": "enum__timing_v_version_high_latitude",
       "schema": "admin",
-      "values": ["seventh-of-the-night", "middle-of-the-night", "twilight-angle"]
+      "values": [
+        "seventh-of-the-night",
+        "middle-of-the-night",
+        "twilight-angle"
+      ]
     }
   },
   "schemas": {
@@ -2409,6 +2494,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "693f680c-98c5-4983-9105-710ac5c92f1c",
+  "id": "0d2fcd82-d772-4cca-a029-792984cc64ea",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

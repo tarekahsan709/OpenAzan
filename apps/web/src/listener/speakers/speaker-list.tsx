@@ -81,6 +81,7 @@ export function SpeakerNameForm({ speaker, page }: SpeakerNameFormProps) {
           label={t('nameLabel')}
           defaultValue={speaker.name}
           maxLength={40}
+          pattern=".*\S.*"
           required
         />
       </div>

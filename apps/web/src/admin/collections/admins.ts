@@ -5,6 +5,7 @@ import {
   type CollectionConfig,
   type Endpoint,
 } from 'payload';
+import { config } from '@/server/website.ts';
 import { ADMIN_ROLES, isAdmin, isOwner, isOwnerField, isOwnerOrSelf } from '../access.ts';
 import { inviteEndpoint } from '../invitations/invite-endpoint.ts';
 import { resetPasswordEmail } from '../invitations/emails.ts';
@@ -32,6 +33,7 @@ export const Admins: CollectionConfig = {
   labels: { singular: 'Admin', plural: 'Admins' },
   admin: {
     group: 'People',
+    hideAPIURL: true,
     useAsTitle: 'name',
     defaultColumns: ['name', 'email', 'role'],
     description: 'Everyone here signs in with a password and a code from their phone.',
@@ -39,7 +41,11 @@ export const Admins: CollectionConfig = {
       beforeListTable: ['@/admin/invitations/invite-form.tsx#InviteForm'],
     },
   },
+  // Payload changes many at once side by side, where each owner still sees the others.
+  disableBulkEdit: true,
+  disableBulkDelete: true,
   auth: {
+    cookies: { sameSite: 'Lax', secure: config.appUrl.startsWith('https://') },
     maxLoginAttempts: 5,
     lockTime: 15 * MINUTE_MS,
     forgotPassword: {
@@ -116,11 +122,12 @@ async function keepAnOwnerOnDelete({
 }
 
 async function assertAnotherOwner(
-  { payload }: Parameters<CollectionBeforeDeleteHook>[0]['req'],
+  req: Parameters<CollectionBeforeDeleteHook>[0]['req'],
   id: number | string,
 ): Promise<void> {
-  const { totalDocs } = await payload.count({
+  const { totalDocs } = await req.payload.count({
     collection: 'admins',
+    req,
     where: { and: [{ role: { equals: 'owner' } }, { id: { not_equals: id } }] },
   });
   if (totalDocs === 0) {

@@ -1,11 +1,13 @@
 import { DefaultTemplate } from '@payloadcms/next/templates';
 import { Gutter } from '@payloadcms/ui';
+import { redirect } from 'next/navigation';
 import type { AdminViewServerProps } from 'payload';
 import { z } from 'zod';
 import type { ListenerId, ListenerOverview } from '@openazan/core';
 import { website } from '@/server/website.ts';
 import { isSignedIn } from '../access.ts';
 import { deleteListener, findListener } from './actions.ts';
+import { SIGN_IN } from './addresses.ts';
 
 /**
  * Helps one listener who has written in. There is deliberately no list to browse: an owner
@@ -17,6 +19,7 @@ export async function ListenersView({
   searchParams,
 }: AdminViewServerProps) {
   const { req, permissions, locale, visibleEntities } = initPageResult;
+  if (!req.user) redirect(SIGN_IN);
   const isAllowed = await isSignedIn(req, 'owner');
   const { data: listenerId } = z.uuid().safeParse(searchParams?.listener);
 
@@ -29,7 +32,7 @@ export async function ListenersView({
       {...(locale && { locale })}
       {...(params && { params })}
       {...(searchParams && { searchParams })}
-      {...(req.user && { user: req.user })}
+      user={req.user}
     >
       <Gutter className="listeners">
         <h1>Listeners</h1>

@@ -107,6 +107,21 @@ test('the listener changes their prayers and language', async () => {
   await inspect('home-arabic');
 });
 
+test('the listener disconnects Alexa and connects it again', async () => {
+  await page.goto('/en/settings');
+  await page.getByText('Disconnect Alexa').click();
+  await page.getByRole('button', { name: 'Disconnect' }).click();
+  await expect(page.getByText('Not connected, so no azan plays')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Connect again' }).click();
+  await expect(page.getByText('Step 2 of 4')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Today in London' })).toBeVisible();
+  await page.getByRole('link', { name: 'Connect Alexa' }).click();
+  await page.getByLabel('Sign in as').fill(LISTENER);
+  await page.getByRole('button', { name: 'Allow' }).click();
+  await expect(page.getByText('Step 3 of 4')).toBeVisible();
+});
+
 test('the listener takes their data and leaves', async () => {
   await page.goto('/en/settings');
   const downloading = page.waitForEvent('download');
@@ -143,7 +158,7 @@ test('a phone that is still signed in after the account is gone can start again'
 
 test('the pretend Echos really played the recording', async () => {
   await page.goto(PRETEND_AMAZON);
-  await expect(page.getByText(/Kitchen played "Azan from Makkah"/)).toBeVisible();
+  await expect(page.getByText(/Kitchen played "Azan from Madinah"/)).toBeVisible();
 });
 
 for (const path of ['/en/privacy', '/en/terms', '/ar', '/en/nowhere']) {

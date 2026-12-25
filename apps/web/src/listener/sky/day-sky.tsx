@@ -1,6 +1,7 @@
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import type { City } from '@openazan/core';
 import type { Prayer, PrayerTime } from '@openazan/times';
+import { DayTimes } from './day-times.tsx';
 import { HORIZON, traceSun, type SkyPoint } from './sky-path.ts';
 
 export type AzanMark = 'played' | 'missed';
@@ -19,7 +20,6 @@ interface DaySkyProps {
  */
 export function DaySky({ city, now, times, marks = {} }: DaySkyProps) {
   const t = useTranslations();
-  const format = useFormatter();
   const sun = traceSun(city, now);
   const path = sun.points.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
 
@@ -48,22 +48,9 @@ export function DaySky({ city, now, times, marks = {} }: DaySkyProps) {
 
       {/* Overlaps by a pixel, or a hairline shows where the two halves of the night meet. */}
       <figcaption className="relative -mt-px bg-night pb-6 text-on-night">
-        <dl className="mx-auto grid max-w-5xl grid-cols-5 gap-1 px-5 sm:gap-2">
-          {times.map(({ prayer, at }) => (
-            <div key={prayer} className={at < now ? 'opacity-70' : ''}>
-              <dt className="text-sm sm:text-base">{t(`prayers.${prayer}`)}</dt>
-              <dd className="font-display text-sm font-medium whitespace-nowrap tabular-nums sm:text-2xl">
-                <time dateTime={at.toISOString()}>
-                  {format.dateTime(at, {
-                    timeZone: city.timeZone,
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
-                </time>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div className="mx-auto max-w-5xl px-5">
+          <DayTimes times={times} now={now} timeZone={city.timeZone} isLarge />
+        </div>
       </figcaption>
     </figure>
   );

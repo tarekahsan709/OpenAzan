@@ -145,6 +145,7 @@ export interface Recording {
    * Minutes and seconds.
    */
   length?: string | null;
+  changedBy?: string | null;
   _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -284,6 +285,7 @@ export interface RecordingsSelect<T extends boolean = true> {
   title?: T;
   rights?: T;
   length?: T;
+  changedBy?: T;
   _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -385,7 +387,7 @@ export interface Azan {
   /**
    * Plays at Dhuhr, Asr, Maghrib and Isha, and when a listener tests.
    */
-  standard: number | Recording;
+  standard?: (number | null) | Recording;
   /**
    * The azan of Fajr has an extra line. If you leave this empty, Fajr gets the recording above.
    */

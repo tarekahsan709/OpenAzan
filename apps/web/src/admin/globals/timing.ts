@@ -4,8 +4,12 @@ import { COUNTRY_OPTIONS } from '@/geography/countries.ts';
 import { website } from '@/server/website.ts';
 import { isAdmin } from '../access.ts';
 import type { Timing as TimingDoc } from '../payload-types.ts';
+import {
+  changedByField,
+  noteWhoChanged,
+  refuseRestoring,
+} from '../publishing/changed-by.ts';
 import { toTimingPolicy } from '../publishing/to-timing-policy.ts';
-import { changedByField, noteWhoChanged } from './changed-by.ts';
 import { ASR_OPTIONS, HIGH_LATITUDE_OPTIONS, METHOD_OPTIONS } from './timing-options.ts';
 
 const MAX_OFFSET_MINUTES = 60;
@@ -15,12 +19,14 @@ export const Timing: GlobalConfig = {
   slug: 'timing',
   admin: {
     group: 'Azan',
+    hideAPIURL: true,
     description:
       'How prayer times are calculated. A change applies to each listener from their next Fajr, never in the middle of a day.',
   },
   access: { read: isAdmin, update: isAdmin },
   versions: { max: 50 },
   hooks: {
+    beforeOperation: [refuseRestoring],
     beforeChange: [noteWhoChanged],
     afterChange: [
       async ({ doc }: { doc: TimingDoc }) => {

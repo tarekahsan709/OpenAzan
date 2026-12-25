@@ -27,6 +27,23 @@ test.afterAll(async () => {
   await page.close();
 });
 
+async function upload(title: string): Promise<void> {
+  await page.locator('#field-title').fill(title);
+  await page.locator('#field-rights').fill('Recorded by us');
+  await page.setInputFiles('input[type=file]', {
+    name: 'azan.mp3',
+    mimeType: 'audio/mpeg',
+    buffer: silentMp3(20),
+  });
+  await save(page);
+}
+
+async function listRecordings(title: string): Promise<{ id: number }[]> {
+  const query = `where[title][equals]=${encodeURIComponent(title)}`;
+  const answer = await callApi(page, 'GET', `/api/recordings?${query}`);
+  return (JSON.parse(answer.text) as { docs: { id: number }[] }).docs;
+}
+
 test('nobody can create the first account but the invited owner', async () => {
   await open(page, '/admin');
   await expect(page).toHaveURL(/\/admin\/login/);
@@ -73,14 +90,7 @@ test('a file an Echo could not play is refused with the reason', async () => {
 
 test('the owner uploads a recording and puts it on air', async () => {
   await open(page, '/admin/collections/recordings/create');
-  await page.locator('#field-title').fill('Azan from Makkah');
-  await page.locator('#field-rights').fill('Recorded by us');
-  await page.setInputFiles('input[type=file]', {
-    name: 'azan.mp3',
-    mimeType: 'audio/mpeg',
-    buffer: silentMp3(20),
-  });
-  await save(page);
+  await upload('Azan from Makkah');
   await expect(page.locator('#field-length')).toHaveValue('0:20');
 
   await open(page, '/admin/globals/azan');
@@ -104,12 +114,45 @@ test('the owner chooses how prayer times are calculated, and sees them first', a
 });
 
 test('a recording that is on air cannot be deleted', async () => {
-  const list = await callApi(page, 'GET', '/api/recordings');
-  const { docs } = JSON.parse(list.text) as { docs: { id: number }[] };
-  const answer = await callApi(page, 'DELETE', `/api/recordings/${docs[0]!.id}`);
+  const [onAir] = await listRecordings('Azan from Makkah');
+  const answer = await callApi(page, 'DELETE', `/api/recordings/${onAir!.id}`);
 
   expect(answer.status).toBe(400);
   expect(answer.text).toContain('playing at prayer times');
+});
+
+test('a recording can be deleted once another one plays instead', async () => {
+  await open(page, '/admin/collections/recordings/create');
+  await upload('Azan from Madinah');
+  await open(page, '/admin/globals/azan');
+  await choose(page, 'standard', 'Azan from Madinah');
+  await save(page);
+
+  const [replaced] = await listRecordings('Azan from Makkah');
+  const answer = await callApi(page, 'DELETE', `/api/recordings/${replaced!.id}`);
+  expect(answer.status).toBe(200);
+});
+
+test('history cannot be rewritten in the name of someone else', async () => {
+  const versions = await callApi(page, 'GET', '/api/globals/azan/versions');
+  const { docs } = JSON.parse(versions.text) as {
+    docs: { id: number; version: { changedBy: string } }[];
+  };
+  expect(docs[0]?.version.changedBy).toBe(OWNER);
+
+  const restored = await callApi(
+    page,
+    'POST',
+    `/api/globals/azan/versions/${docs[0]!.id}`,
+  );
+  expect(restored.status).toBe(400);
+});
+
+test('admins can only be changed one at a time', async () => {
+  const everyone = '/api/admins?where[id][exists]=true';
+
+  expect((await callApi(page, 'PATCH', everyone, { role: 'editor' })).status).toBe(403);
+  expect((await callApi(page, 'DELETE', everyone)).status).toBe(403);
 });
 
 test('the owner invites an editor, who can change the azan but not the people', async ({

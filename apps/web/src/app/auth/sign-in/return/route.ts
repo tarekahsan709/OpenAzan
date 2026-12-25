@@ -26,9 +26,8 @@ export async function GET(request: Request): Promise<Response> {
     await session.save();
 
     if (!listener) return redirectTo(`/${locale}/welcome`);
-    return redirectTo(
-      pendingAlexaRequest(session) ? `/${locale}/allow-alexa` : `/${locale}/home`,
-    );
+    const page = pendingAlexaRequest(session) ? 'allow-alexa' : 'home';
+    return redirectTo(`/${listener.locale}/${page}`);
   } catch (error) {
     website.ports.logger.error('Signing in failed', error);
     return redirectTo(`/${locale}?problem=sign-in`);

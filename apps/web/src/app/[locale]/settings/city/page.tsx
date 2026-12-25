@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { Link } from '@/i18n/navigation.ts';
 import { CityPicker } from '@/listener/city/city-picker.tsx';
 import { Page } from '@/listener/layout/page.tsx';
+import { TextLink } from '@/listener/ui/text-link.tsx';
 import { requireOverview } from '@/server/current-listener.ts';
 import { readParam, type SearchParams } from '@/server/search-params.ts';
 
@@ -25,9 +25,7 @@ export default async function ChangeCityPage({
         page={setupStep ? '/setup' : '/settings'}
       />
       <p>
-        <Link href="/settings" className="text-cobalt underline underline-offset-4">
-          {t('back')}
-        </Link>
+        <TextLink href="/settings">{t('back')}</TextLink>
       </p>
     </Page>
   );
