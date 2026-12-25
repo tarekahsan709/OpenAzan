@@ -40,6 +40,8 @@ A new listener should hear a test azan within three minutes of signing in. That 
 
 Screen 3 should open a ready-made routine in the Alexa app, so the listener only picks a speaker and saves. MAWAQIT [does this from its website](https://help.mawaqit.net/en/articles/17771391-set-up-mawaqit-on-alexa-from-start-to-finish) but doesn’t publish how. The first week on a real Echo must prove we can do it too. Until then, screen 3 shows five written steps and what the finished routine looks like.
 
+Screen 2 also shows today’s times in the chosen city, so a listener can compare them with their mosque before going on.
+
 Screen 4 turns green only after the Echo reports that it played. It also asks for the speaker’s name, because Alexa gives a skill [an ID for each Echo but no name](https://developer.amazon.com/en-US/docs/alexa/custom-skills/request-and-response-json-reference.html).
 
 ### Daily use and admin
@@ -127,7 +129,7 @@ An admin timing change takes effect from the next Fajr in each listener’s city
 
 Where the sun doesn’t rise or set for part of the year, such as northern Norway, times follow the nearest latitude where it does. Mosques there use several different rules, so check this with one before inviting listeners from the far north.
 
-**The service watches itself too.** An outside monitor alerts the admin if the sender hasn’t run for five minutes, because that failure would silence every home at once. It also alerts if the planner stops, or if a whole day passes and no Echo has played anything.
+**The service watches itself too.** An outside monitor alerts the admin if the sender hasn’t run for five minutes, because that failure would silence every home at once. It also alerts if the planner stops, or if 20 azans go out in a day and no Echo plays one.
 
 ### What we store
 
@@ -150,9 +152,9 @@ Having an OpenAzan account can reveal someone’s religion. EU law treats that a
 
 - **Collect little.** Store the city, not an address. Use no ads or trackers.
 - **Protect Alexa tokens.** Encrypt them and keep them out of logs, because they let us act on a listener’s Alexa account.
-- **Clean up when someone leaves.** When a listener [turns the skill off](https://developer.amazon.com/en-US/docs/alexa/smapi/skill-events-in-alexa-skills.html), delete the tokens and planned plays. Deleting the account removes everything.
+- **Clean up when someone leaves.** Disconnecting Alexa on the website turns the skill off and deletes the tokens and planned plays at once. If a listener turns it off in the Alexa app, the same happens at their next azan, when Alexa refuses our message. Deleting the account removes everything.
 - **Use our own account ID as the key.** Alexa normally [issues a new user ID](https://developer.amazon.com/en-US/docs/alexa/custom-skills/request-and-response-json-reference.html) when a skill is turned off and on again.
-- **Lock down the admin panel.** One admin account controls what plays in every home. Require two-factor sign-in, and log who published each recording.
+- **Lock down the admin panel.** One admin account controls what plays in every home. Require two-factor sign-in, and record who last changed each recording, the Azan page and the timing.
 
 ## Build phases
 

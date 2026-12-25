@@ -20,6 +20,16 @@ how long the slowest took. It also counts listeners without planned azans, which
 A sudden rise in missed azans across many listeners usually points to
 Amazon.
 
+## Keep crowds out
+
+The city search uses a free service that others need too, and every page costs you something. Add
+a rule in your host's firewall that allows one address about 300 requests a minute. On Vercel
+that is [rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting), under
+**Firewall**. Leave out paths that start with `/oauth/`: Alexa calls those for all listeners from
+a few addresses.
+
+The admin panel has its own limit. Five wrong passwords lock an account for 15 minutes.
+
 ## Update
 
 Pick a quiet moment between two prayers. The database has to be updated before the functions on
@@ -65,7 +75,7 @@ data, do it there, or point them to **Settings**.
 ## Help an admin
 
 - **Forgotten password:** "Forgot password" on the sign-in page.
-- **Lost phone:** another owner deletes the account and invites them again. If you are the only
+- **New or lost phone:** another owner deletes the account and invites them again. If you are the only
   owner, clear your second factor in the database, then sign in and set it up again:
 
   ```sql
@@ -77,7 +87,9 @@ data, do it there, or point them to **Settings**.
 ## What it can carry
 
 One run of the sender handles everything due in its minute, and works on 200 homes at the same
-time. A big city's Maghrib is the busiest moment, because everyone there shares it. Watch "Slowest
+time. A big city's Maghrib is the busiest moment, because everyone there shares it. Before you
+have more than about a hundred listeners, raise the AWS limit in
+[step 6 of the setup guide](SETUP.md#6-put-the-azan-service-online). Watch "Slowest
 start" on the dashboard as you grow. If it climbs, look at the database first.
 
 City searches go to Open-Meteo, whose free service is for non-commercial use. Results are kept

@@ -114,6 +114,16 @@ pnpm deploy:aws
 Run `pnpm config:push` again whenever you change a setting. It takes effect within five
 minutes.
 
+AWS lets an account read its settings 40 times a second, and at a prayer every Echo in a city
+asks at once. Before you have more than about a hundred listeners,
+[raise that limit](https://docs.aws.amazon.com/systems-manager/latest/userguide/parameter-store-throughput.html)
+in each region. AWS charges a few cents per 10,000 reads for it.
+
+```sh
+aws ssm update-service-setting --region eu-west-1 --setting-value true --setting-id \
+  arn:aws:ssm:eu-west-1:YOUR_ACCOUNT_ID:servicesetting/ssm/parameter-store/high-throughput-enabled
+```
+
 ## 7. Upload the skill
 
 ```sh
@@ -128,6 +138,10 @@ ask smapi set-interaction-model --skill-id YOUR_SKILL_ID --stage development \
 
 Repeat the last command for each language file in the folder. The folder contains a secret, so
 Git ignores it.
+
+Then open the skill's **Account Linking** page in the developer console. Check that linking from
+your website is allowed, and that your address ending in `/auth/alexa/return` is in the list of
+redirect URLs. If the page shows an Alexa client ID, it has to be the one in your settings.
 
 ## 8. Become the owner
 
@@ -163,10 +177,13 @@ Two things to find out during that week, and please share in an issue:
 1. Have someone who knows the law where you live check the privacy policy and the terms. They
    describe what the app does, but you answer for them. Their text is in
    `apps/web/src/listener/legal`.
-2. Set up [monitoring](OPERATIONS.md#know-when-something-is-wrong).
+2. Set up [monitoring](OPERATIONS.md#know-when-something-is-wrong), and
+   [limit how often](OPERATIONS.md#keep-crowds-out) one visitor can call the website.
 3. In the developer console, answer the privacy and export questions, run the validation, and
    submit the skill. The testing instructions for Amazon are already filled in.
-4. Once it is live, set `ALEXA_SKILL_STAGE` to `live` in Vercel and deploy again.
+4. Once it is live, set `ALEXA_SKILL_STAGE` to `live` in Vercel and deploy again. You and your
+   testers are still linked to the development version, so disconnect Alexa under **Settings** and
+   connect it again.
 
 Amazon asks you to show that you may use what others own, so have the permission for your
 recordings ready. Read its

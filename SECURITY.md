@@ -16,7 +16,9 @@ repository for releases.
 - Alexa credentials are encrypted with a key that isn't in the database.
 - We store hashes of the tokens we give Alexa, never the tokens.
 - Admins need a password and a code from their phone, and only an owner can invite them.
-- When a listener turns the skill off or deletes their account, every token stops working at once.
+- When a listener disconnects Alexa on our website or deletes their account, every token stops
+  working at once. If they turn the skill off in the Alexa app instead, Alexa tells us the next
+  time we send it something, which is at their next azan, and we then forget their tokens.
 - Logs never contain a listener's tokens, email address, account ID or device IDs. Payload, which
   the admin panel is built on, may name an admin.
 

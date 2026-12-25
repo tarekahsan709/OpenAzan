@@ -112,7 +112,8 @@ the retry covers it. Clearing the sensor works the other way round: it is sent f
 repeated until it succeeds, because a sensor stuck on "motion" would make the next azan late.
 
 **A speaker's own report is the only proof.** "Sent" and "played" are separate facts. An azan
-counts as played only when Alexa sends `PlaybackStarted`.
+counts as played only when Alexa sends `PlaybackStarted`. A speaker is only called silent if
+Alexa had accepted the trip, because otherwise the fault isn't in anyone's living room.
 
 **One sensor for each listener, one routine for each Echo.** All their Echos start together, and
 adding an Echo needs nothing from us.
