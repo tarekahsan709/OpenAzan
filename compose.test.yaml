@@ -1,0 +1,26 @@
+# Added to compose.yaml by tools/smoke-test.sh: a database, and ports to knock on.
+
+services:
+  database:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: openazan
+      POSTGRES_PASSWORD: openazan
+      POSTGRES_DB: openazan
+    healthcheck:
+      test: ['CMD', 'pg_isready', '--username', 'openazan', '--host', 'localhost']
+      interval: 1s
+      retries: 60
+
+  migrate:
+    pull_policy: never
+    depends_on:
+      database: { condition: service_healthy }
+
+  website:
+    pull_policy: never
+    ports: ['3000:3000']
+
+  azan:
+    pull_policy: never
+    ports: ['4100:4100']

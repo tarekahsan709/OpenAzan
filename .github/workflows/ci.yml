@@ -1,16 +1,18 @@
 name: CI
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+    tags: ['v*']
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push to a pull request replaces the run before. A deployment always finishes.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -18,29 +20,116 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/install
       - run: pnpm check
       - name: Check that generated files and migrations are up to date
         run: |
           pnpm generate
           test -z "$(git status --porcelain)" || { git status; exit 1; }
-      - name: Build the AWS stacks
-        run: pnpm synth
 
   browser:
     name: The whole journey in a browser
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/install
       - run: pnpm build
       - run: pnpm --filter @openazan/web exec playwright install --with-deps chromium
       - run: pnpm test:browser
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: browser-test-results
           path: apps/web/test-results
           retention-days: 7
+
+  image:
+    name: The Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      name: ${{ steps.name.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: name
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ${{ steps.name.outputs.name }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start it the way a server does
+        run: ./tools/smoke-test.sh
+        env:
+          OPENAZAN_IMAGE: ${{ steps.name.outputs.name }}
+      - uses: docker/login-action@v4
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Keep the image under the name of its commit
+        if: github.event_name == 'push'
+        run: docker push ${{ steps.name.outputs.name }}
+
+  publish:
+    name: Publish the image
+    needs: [check, browser, image]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: tags
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - name: Give the image that was tested its public names
+        run: |
+          for tag in $TAGS; do
+            docker buildx imagetools create --tag "$tag" "$IMAGE"
+          done
+        env:
+          IMAGE: ${{ needs.image.outputs.name }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+
+  deploy:
+    name: Deploy with Coolify
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    permissions: {}
+    steps:
+      - name: Ask Coolify for a new deployment
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo '::notice::Not deployed. docs/SETUP.md explains how to connect Coolify.'
+            exit 0
+          fi
+          curl --fail --silent --show-error --request POST "$WEBHOOK" \
+            --header "Authorization: Bearer $TOKEN"
+        env:
+          WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          TOKEN: ${{ secrets.COOLIFY_TOKEN }}

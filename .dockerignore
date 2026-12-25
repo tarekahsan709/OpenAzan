@@ -1,0 +1,12 @@
+**/node_modules
+**/.next
+**/test
+**/test-results
+**/e2e
+.dev
+.env
+.git
+.github
+docs
+Dockerfile
+compose*.yaml

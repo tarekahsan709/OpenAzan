@@ -3,7 +3,7 @@ description: Sets up Node.js and pnpm, installs what the lockfile says, and uses
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v5
+    - uses: actions/setup-node@v7
       with:
         node-version-file: .nvmrc
         package-manager-cache: false
