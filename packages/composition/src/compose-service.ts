@@ -46,6 +46,7 @@ export function composeService(config: ServiceConfig) {
     ? pretendAmazon(config.pretendServicesUrl)
     : AMAZON;
 
+  // Every store with something about a listener is wrapped, so its errors can be logged.
   const links = withoutQueryValues(
     new PostgresAlexaLinkRepository(database, new SecretBox(config.appSecret)),
   );
