@@ -29,7 +29,7 @@
     "@payloadcms/next": "3.97.0",
     "@payloadcms/translations": "3.97.0",
     "@payloadcms/ui": "3.97.0",
-    "graphql": "^16.15.0",
+    "graphql": "^17.1.0",
     "iron-session": "^9.1.1",
     "music-metadata": "~13.6.4",
     "next": "^16.5.3",
