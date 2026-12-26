@@ -1,6 +1,6 @@
 # One image for all of OpenAzan. compose.yaml says what each container runs.
 
-FROM node:24-slim AS packages
+FROM node:26-slim AS packages
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 RUN npm install --global pnpm@12.30.1
@@ -19,7 +19,7 @@ RUN pnpm install --frozen-lockfile --offline --prod \
   --filter @openazan/web... --filter @openazan/azan-service...
 COPY --from=build /app/apps/web/.next apps/web/.next
 
-FROM node:24-slim
+FROM node:26-slim
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 COPY --from=runtime /app .
