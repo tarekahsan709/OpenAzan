@@ -1,0 +1,16 @@
+{
+  "name": "@openazan/skill-package",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Alexa skill's manifest and voice model.",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "render": "node --env-file-if-exists=../.env src/render.ts"
+  },
+  "dependencies": {
+    "@openazan/adapters": "workspace:*",
+    "@openazan/config": "workspace:*",
+    "@openazan/core": "workspace:*"
+  }
+}

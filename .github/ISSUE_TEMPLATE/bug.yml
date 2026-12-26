@@ -1,0 +1,28 @@
+name: Something doesn't work
+description: An azan was missed, a page is broken, or a time is wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out email addresses, account IDs and tokens. This page is public.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      placeholder: 1. Open the home page …
+  - type: input
+    id: city
+    attributes:
+      label: For a wrong prayer time, which city and date?
+      placeholder: London, 25 December, Asr
+  - type: dropdown
+    id: alexa
+    attributes:
+      label: For a missed azan, which Alexa do you have?
+      options: [Doesn't matter here, Alexa, Alexa+, Not sure]

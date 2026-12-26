@@ -1,0 +1,34 @@
+{
+  "name": "@openazan/adapters",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Connects the use cases in @openazan/core to Amazon, Postgres, storage and email.",
+  "type": "module",
+  "exports": {
+    "./amazon": "./src/amazon/index.ts",
+    "./email": "./src/email/index.ts",
+    "./places": "./src/places/index.ts",
+    "./postgres": "./src/postgres/index.ts",
+    "./system": "./src/system/index.ts",
+    "./testing": "./test/support/postgres.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=../../.env src/postgres/migrate.ts"
+  },
+  "dependencies": {
+    "@openazan/core": "workspace:*",
+    "@openazan/times": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "nodemailer": "^11.1.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "@openazan/dev",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Everything the app needs on your own computer: a database, email and a pretend Amazon.",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=../../.env src/main.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@openazan/adapters": "workspace:*",
+    "@openazan/config": "workspace:*",
+    "embedded-postgres": "18.7.0-beta.19",
+    "hono": "^5.0.5",
+    "mailparser": "^3.15.9",
+    "smtp-server": "^3.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/mailparser": "^3.10.0",
+    "@types/smtp-server": "^3.5.13",
+    "ask-sdk-model": "^1.86.0"
+  }
+}

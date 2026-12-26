@@ -1,0 +1,110 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  OpenAzan's gateway. Alexa can only talk to a smart home skill through AWS, so this function
+  passes everything Alexa says on to your own server, and the answer back.
+
+Parameters:
+  SkillId:
+    Type: String
+    Description: The skill's ID from the Alexa developer console
+    AllowedPattern: ^amzn1\.ask\.skill\.[0-9a-f-]+$
+  AzanServiceUrl:
+    Type: String
+    Description: The same as AZAN_SERVICE_URL in your settings
+    AllowedPattern: ^https://[^/]+$
+  GatewaySecret:
+    Type: String
+    Description: The same as ALEXA_GATEWAY_SECRET in your settings
+    MinLength: 32
+    NoEcho: true
+
+Resources:
+  Gateway:
+    Type: AWS::Lambda::Function
+    Properties:
+      Description: Passes what Alexa says on to the azan service
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      Handler: index.handler
+      MemorySize: 256
+      # Alexa gives up after eight seconds.
+      Timeout: 8
+      Role: !GetAtt Role.Arn
+      Environment:
+        Variables:
+          AZAN_SERVICE_URL: !Ref AzanServiceUrl
+          GATEWAY_SECRET: !Ref GatewaySecret
+      Code:
+        ZipFile: |
+          const { AZAN_SERVICE_URL, GATEWAY_SECRET, AWS_REGION } = process.env;
+          const GIVE_UP_AFTER_MS = 7000;
+          const RETRY_AFTER_MS = 1000;
+          /** What a proxy answers while the azan service restarts. */
+          const RESTARTING = [502, 503, 504];
+
+          exports.handler = async (request) => {
+            const giveUpAt = Date.now() + GIVE_UP_AFTER_MS;
+            for (;;) {
+              const response = await send(request, giveUpAt).catch((error) => error);
+              if (response.ok) return response.json();
+
+              const isRestarting =
+                response instanceof Error || RESTARTING.includes(response.status);
+              if (!isRestarting || Date.now() + RETRY_AFTER_MS >= giveUpAt) {
+                throw new Error(`The azan service failed: ${response.status ?? response}`);
+              }
+              await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+            }
+          };
+
+          async function send(request, giveUpAt) {
+            return fetch(`${AZAN_SERVICE_URL}/alexa`, {
+              method: 'POST',
+              headers: {
+                authorization: `Bearer ${GATEWAY_SECRET}`,
+                'content-type': 'application/json',
+              },
+              body: JSON.stringify({ awsRegion: AWS_REGION, request }),
+              signal: AbortSignal.timeout(giveUpAt - Date.now()),
+            });
+          }
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      # Lets it write its own logs, and nothing else.
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${Gateway}
+      RetentionInDays: 30
+
+  # Only Alexa may call the gateway, and only for this skill.
+  SmartHomePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref Gateway
+      Principal: alexa-connectedhome.amazon.com
+      EventSourceToken: !Ref SkillId
+  SkillPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref Gateway
+      Principal: alexa-appkit.amazon.com
+      EventSourceToken: !Ref SkillId
+
+Outputs:
+  GatewayArn:
+    Description: Give this to `pnpm skill:render`
+    Value: !GetAtt Gateway.Arn

@@ -1,0 +1,13 @@
+{
+  "name": "@openazan/composition",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The one place where use cases meet their adapters.",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@openazan/adapters": "workspace:*",
+    "@openazan/config": "workspace:*",
+    "@openazan/core": "workspace:*"
+  }
+}

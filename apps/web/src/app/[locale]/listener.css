@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/kufam/wght.css';
+@import '@fontsource-variable/readex-pro/wght.css';
+
+/*
+ * The colours of an Iznik tile: cobalt and turquoise on a white glaze, with bole red for what
+ * needs attention. Gold belongs to the sun alone.
+ */
+:root {
+  color-scheme: light;
+  --glaze: #f5f8fd;
+  --paper: #ffffff;
+  --ink: #14204a;
+  --soft-ink: #4a5780;
+  --line: #cbd6ea;
+  --cobalt: #2340a8;
+  --on-cobalt: #ffffff;
+  --night: #16235c;
+  --on-night: #ffffff;
+  --turquoise: #0a7377;
+  --bole: #b3331b;
+  --sun: #f0ac1f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --glaze: #111b42;
+    --paper: #1a2757;
+    --ink: #e9eefb;
+    --soft-ink: #b1bde0;
+    --line: #34437c;
+    --cobalt: #a5b8ff;
+    --on-cobalt: #111b42;
+    --night: #0a1130;
+    --turquoise: #6fd3d1;
+    --bole: #ffa18c;
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-glaze: var(--glaze);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-soft-ink: var(--soft-ink);
+  --color-line: var(--line);
+  --color-cobalt: var(--cobalt);
+  --color-on-cobalt: var(--on-cobalt);
+  --color-night: var(--night);
+  --color-on-night: var(--on-night);
+  --color-turquoise: var(--turquoise);
+  --color-bole: var(--bole);
+  --color-sun: var(--sun);
+
+  --font-display: 'Kufam Variable', 'Readex Pro Variable', sans-serif;
+  --font-body: 'Readex Pro Variable', system-ui, sans-serif;
+  --radius-*: initial;
+}
+
+@layer base {
+  body {
+    background: var(--glaze);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-weight: 350;
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  /* Arabic letters reach further above and below the line. */
+  :lang(ar) :is(h1, h2, h3) {
+    line-height: 1.4;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a:not([class]) {
+    color: var(--cobalt);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--sun);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

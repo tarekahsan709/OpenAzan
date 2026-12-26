@@ -1,0 +1,15 @@
+name: Install
+description: Sets up Node.js and pnpm, installs what the lockfile says, and uses the example settings
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    - run: corepack enable
+      shell: bash
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - run: cp .env.example .env
+      shell: bash

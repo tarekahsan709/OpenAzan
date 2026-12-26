@@ -1,0 +1,25 @@
+node_modules/
+skill-package/build/
+coverage/
+*.log
+.DS_Store
+
+# Your own settings and recordings stay out of the repository.
+.env
+.env.*
+!.env.example
+recordings/
+
+# What `pnpm dev` keeps between runs.
+.dev/
+
+# Next.js
+.next/
+next-env.d.ts
+
+# Browser tests
+test-results/
+playwright-report/
+
+# Python packages end up here if you run pip by mistake.
+*.whl

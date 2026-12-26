@@ -1,0 +1,13 @@
+**/node_modules
+**/.next
+*/*/test
+*/*/test-results
+apps/web/e2e
+skill-package/test
+.dev
+.env
+.git
+.github
+docs
+Dockerfile
+compose*.yaml

@@ -1,0 +1,23 @@
+{
+  "name": "@openazan/azan-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plans the azans, trips each sensor on time, answers Alexa and serves the recordings.",
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=../../.env src/main.ts",
+    "dev": "node --env-file-if-exists=../../.env --watch src/main.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@openazan/adapters": "workspace:*",
+    "@openazan/composition": "workspace:*",
+    "@openazan/config": "workspace:*",
+    "@openazan/core": "workspace:*",
+    "@openazan/times": "workspace:*",
+    "ask-sdk-core": "^2.14.0",
+    "ask-sdk-model": "^1.86.0",
+    "hono": "^5.0.5",
+    "zod": "^4.6.7"
+  }
+}

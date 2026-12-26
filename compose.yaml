@@ -1,0 +1,78 @@
+# OpenAzan on your own server, made for Coolify. docs/SETUP.md goes through every step.
+#
+# There is no database here on purpose. Create it in Coolify as a resource of its own, so that
+# Coolify can back it up.
+
+x-openazan: &openazan
+  image: ${OPENAZAN_IMAGE:-ghcr.io/tarekahsan709/openazan:latest}
+  pull_policy: always
+  init: true
+
+# .env.example explains each of these.
+x-settings: &settings
+  APP_URL: ${APP_URL:?}
+  AZAN_SERVICE_URL: ${AZAN_SERVICE_URL:?}
+  APP_SECRET: ${APP_SECRET:?}
+  DATABASE_URL: ${DATABASE_URL:?}
+  FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL:?}
+  OPERATOR_NAME: ${OPERATOR_NAME:?}
+  CONTACT_EMAIL: ${CONTACT_EMAIL:?}
+  ALEXA_SKILL_ID: ${ALEXA_SKILL_ID:?}
+  ALEXA_SKILL_STAGE: ${ALEXA_SKILL_STAGE:-development}
+  ALEXA_CLIENT_ID: ${ALEXA_CLIENT_ID:?}
+  ALEXA_CLIENT_SECRET: ${ALEXA_CLIENT_SECRET:?}
+  ALEXA_VENDOR_ID: ${ALEXA_VENDOR_ID:?}
+  ALEXA_REGIONS: ${ALEXA_REGIONS:-EU}
+  ALEXA_GATEWAY_SECRET: ${ALEXA_GATEWAY_SECRET:?}
+  ACCOUNT_LINKING_SECRET: ${ACCOUNT_LINKING_SECRET:?}
+  ROUTINE_LINK: ${ROUTINE_LINK:-}
+  LOGIN_CLIENT_ID: ${LOGIN_CLIENT_ID:?}
+  LOGIN_CLIENT_SECRET: ${LOGIN_CLIENT_SECRET:?}
+  SMTP_URL: ${SMTP_URL:?}
+  EMAIL_FROM: ${EMAIL_FROM:?}
+
+services:
+  # Brings the database up to date, then stops. The other two wait for it.
+  migrate:
+    <<: *openazan
+    environment: *settings
+    command: ./tools/migrate.sh
+    restart: 'no'
+
+  # The website and the admin panel. Give it the address in APP_URL.
+  website:
+    <<: *openazan
+    environment: *settings
+    working_dir: /app/apps/web
+    command: node_modules/.bin/next start
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    volumes:
+      - recordings:/data/recordings
+    healthcheck:
+      test:
+        ['CMD', 'node', '/app/tools/healthcheck.ts', 'http://localhost:3000/robots.txt']
+      interval: 30s
+      start_period: 60s
+      start_interval: 2s
+
+  # Sends every azan on time, and answers Alexa. Give it the address in AZAN_SERVICE_URL.
+  azan:
+    <<: *openazan
+    environment: *settings
+    working_dir: /app/services/azan
+    command: node src/main.ts
+    restart: unless-stopped
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    volumes:
+      - recordings:/data/recordings
+    healthcheck:
+      test: ['CMD', 'node', '/app/tools/healthcheck.ts', 'http://localhost:4100/health']
+      interval: 30s
+      start_period: 60s
+      start_interval: 2s
+
+volumes:
+  recordings:

@@ -1,0 +1,53 @@
+{
+  "name": "@openazan/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The website: where listeners set up their Echo, and admins choose the azan.",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "admin:generate": "node --env-file-if-exists=../../.env node_modules/payload/bin.js generate:types && node --env-file-if-exists=../../.env node_modules/payload/bin.js generate:importmap",
+    "db:create-migration": "node --env-file-if-exists=../../.env node_modules/payload/bin.js migrate:create",
+    "db:migrate": "node --env-file-if-exists=../../.env node_modules/payload/bin.js migrate",
+    "test:browser": "playwright test",
+    "generate": "pnpm admin:generate && pnpm db:create-migration changes --skip-empty"
+  },
+  "dependencies": {
+    "@fontsource-variable/kufam": "^5.3.1",
+    "@fontsource-variable/readex-pro": "^5.3.1",
+    "@node-oauth/oauth2-server": "^5.3.1",
+    "@openazan/adapters": "workspace:*",
+    "@openazan/composition": "workspace:*",
+    "@openazan/config": "workspace:*",
+    "@openazan/core": "workspace:*",
+    "@openazan/times": "workspace:*",
+    "@payloadcms/db-postgres": "3.97.0",
+    "@payloadcms/email-nodemailer": "3.97.0",
+    "@payloadcms/next": "3.97.0",
+    "@payloadcms/translations": "3.97.0",
+    "@payloadcms/ui": "3.97.0",
+    "graphql": "^16.15.0",
+    "iron-session": "^9.1.1",
+    "music-metadata": "~13.6.4",
+    "next": "^16.5.3",
+    "next-intl": "^4.17.5",
+    "payload": "3.97.0",
+    "payload-totp": "^3.0.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "otpauth": "^9.6.0",
+    "tailwindcss": "^4.3.5"
+  }
+}

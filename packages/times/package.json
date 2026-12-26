@@ -1,0 +1,12 @@
+{
+  "name": "@openazan/times",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Prayer times for a place and a calculation rule.",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "adhan": "^4.4.6",
+    "zod": "^4.6.7"
+  }
+}
